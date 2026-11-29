@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Riciclaggio, le regole e i metodi dei clan – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0"></script>
+<script src="../assets/radar.js"></script>
+<style>
+  .r-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 0; }
+  .r-pill {
+    font: 500 12px/1 var(--sans); color: var(--ink); background: transparent;
+    border: 1px solid var(--rule); border-radius: 999px; padding: 6px 11px;
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  }
+  .r-pill[aria-pressed="true"] { border-color: var(--ink); font-weight: 600; }
+  .r-pill .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .dot--regola { background: var(--blue); }
+  .dot--metodo { background: var(--red); }
+
+  #strip { margin-top: 18px; }
+  #strip .ev { cursor: pointer; transition: opacity 180ms ease; }
+  #strip .ev.is-dimmed { opacity: 0.2; }
+
+  .tl { list-style: none; margin: 18px 0 0; padding: 0 0 0 22px; position: relative; }
+  .tl::before { content: ""; position: absolute; left: 4px; top: 6px; bottom: 6px; width: 1px; background: var(--rule); }
+  .tl li { position: relative; padding: 0 0 18px; transition: opacity 180ms ease; }
+  .tl li[hidden] { display: none; }
+  .tl li.is-dimmed { opacity: 0.35; }
+  .tl li::before {
+    content: ""; position: absolute; left: -22px; top: 4px; width: 9px; height: 9px; border-radius: 50%;
+    background: var(--c); box-shadow: 0 0 0 3px var(--bg);
+  }
+  .tl li.is-on::before { transform: scale(1.35); }
+  .tl .when { font-size: 12px; font-weight: 600; color: var(--c); display: flex; gap: 8px; align-items: baseline; }
+  .tl .tag { font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); border-left: 1px solid var(--rule); padding-left: 8px; }
+  .tl h3 { font-family: var(--serif); font-size: 18px; line-height: 1.2; font-weight: 700; margin: 2px 0 1px; color: var(--title); }
+  .tl .act { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 0 0 3px; }
+  .tl p { font-size: 13.5px; line-height: 1.45; margin: 0; max-width: 600px; }
+  .r-note { max-width: 640px; }
+  .oggi { margin: 8px 0 0; padding: 14px 14px 4px; background: var(--tip-bg); border-top: 2px solid var(--red); }
+  .oggi h2 { font-family: var(--serif); font-size: 20px; line-height: 1.15; font-weight: 700; color: var(--title); margin: 0 0 3px; }
+  .oggi__sub { font-size: 12.5px; line-height: 1.4; color: var(--ink-2); margin: 0 0 10px; max-width: 600px; }
+  .oggi ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 559px) { .oggi ul { grid-template-columns: 1fr; gap: 10px; } }
+  .oggi li { padding: 0 0 10px; transition: opacity 180ms ease; }
+  .oggi li.is-dimmed { opacity: 0.35; }
+  .oggi h3 { font-size: 14px; font-weight: 700; margin: 0 0 3px; color: var(--ink); display: flex; gap: 6px; align-items: center; }
+  .oggi h3::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--red); flex: none; }
+  .oggi li p { font-size: 13px; line-height: 1.45; margin: 0; }
+  .oggi[hidden] { display: none; }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Le regole stringono, i clan cambiano strada</h1>
+    <p class="r-sub">Le principali norme contro il riciclaggio e alcuni passaggi chiave nei metodi della criminalità organizzata, 1978-2026</p>
+  </header>
+
+  <div class="r-pills" id="pills" role="group" aria-label="Filtra la cronologia">
+    <button class="r-pill" data-f="tutti" aria-pressed="true">Tutti</button>
+    <button class="r-pill" data-f="regola" aria-pressed="false"><span class="dot dot--regola"></span>Le regole</button>
+    <button class="r-pill" data-f="metodo" aria-pressed="false"><span class="dot dot--metodo"></span>I metodi dei clan</button>
+  </div>
+
+  <figure class="r-chart" id="strip" style="margin-top:14px"></figure>
+
+  <ol class="tl" id="list"></ol>
+
+  <section class="oggi" aria-labelledby="oggi-t">
+    <h2 id="oggi-t">Cosa emerge oggi dalle segnalazioni</h2>
+    <p class="oggi__sub">Strumenti descritti dalla Uif nel Rapporto annuale 2025. Non hanno una data di inizio: il rapporto li documenta, non dice da quando sono usati.</p>
+    <ul id="oggi"></ul>
+  </section>
+
+  <p class="r-note">Cronologia selettiva, aggiornata a novembre 2026. Nella linea in alto le distanze sono proporzionali al tempo, nell'elenco no. Passa sopra un punto o un evento per evidenziarlo.</p>
+
+  <footer class="r-foot">
+    <span>Fonte: Normattiva; Banca d'Italia; Bce; Amministrazione federale svizzera; Uif, Rapporto annuale 2025; Guardia di Finanza</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar;
+  var COL = { regola: "var(--blue)", metodo: "var(--red)" };
+  var LABEL = { regola: "Regola", metodo: "Metodo dei clan" };
+  var filter = "tutti";
+
+  Promise.all([R.loadCSV("../data/riciclaggio-cronologia.csv"), R.loadCSV("../data/riciclaggio-cronologia-oggi.csv")]).then(function (res) {
+    var rows = res[0], oggi = res[1];
+    var box = d3.select("#oggi").selectAll("li").data(oggi).join("li");
+    box.append("h3").text(function (d) { return d["Titolo"]; });
+    box.append("p").text(function (d) { return d["Testo"]; });
+    box.on("pointerenter", function (e, d) { box.classed("is-dimmed", function (o) { return o !== d; }); })
+      .on("pointerleave", function () { box.classed("is-dimmed", false); });
+    var ev = rows.map(function (r, i) {
+      return { i: i, x: R.num(r["Posizione"]), when: r["Quando"], type: r["Tipo"], title: r["Titolo"], act: r["Atto"], text: r["Testo"] };
+    });
+    // eventi nello stesso punto: si impilano
+    var seen = {};
+    ev.forEach(function (d) { var k = d.x.toFixed(2); d.stack = seen[k] = (seen[k] == null ? 0 : seen[k] + 1); });
+
+    // ---- elenco ----
+    var list = d3.select("#list");
+    var items = list.selectAll("li").data(ev).join("li")
+      .style("--c", function (d) { return COL[d.type]; })
+      .attr("data-type", function (d) { return d.type; });
+    items.append("div").attr("class", "when")
+      .html(function (d) { return d.when + '<span class="tag">' + LABEL[d.type] + "</span>"; });
+    items.append("h3").text(function (d) { return d.title; });
+    items.append("div").attr("class", "act").text(function (d) { return d.act; });
+    items.append("p").text(function (d) { return d.text; });
+
+    // ---- linea del tempo ----
+    var host = document.getElementById("strip");
+    var tip = R.tooltip(host);
+    var x0 = 1975, x1 = 2027.5;
+    var svg = d3.select(host).append("svg").attr("role", "img")
+      .attr("aria-label", "Linea del tempo dal 1978 al 2026: " + ev.filter(function (d) { return d.type === "regola"; }).length +
+        " norme contro il riciclaggio e " + ev.filter(function (d) { return d.type === "metodo"; }).length + " nuovi metodi dei clan.");
+
+    function highlight(id) {
+      svg.selectAll(".ev").classed("is-dimmed", function (d) { return id != null && d.i !== id || !visible(d); })
+        .select("circle.pt").attr("r", function (d) { return d.i === id ? 7 : 5; });
+      items.classed("is-on", function (d) { return d.i === id; })
+        .classed("is-dimmed", function (d) { return id != null && d.i !== id; });
+    }
+    function visible(d) { return filter === "tutti" || d.type === filter; }
+
+    R.responsive(host, function (w, phase) {
+      var narrow = R.isNarrow(w);
+      var maxStack = d3.max(ev, function (d) { return d.stack; }) || 0;
+      var m = { l: 4, r: 4 }, base = 16 + maxStack * 14, H = base + 26;
+      var x = d3.scaleLinear().domain([x0, x1]).range([m.l, w - m.r]);
+      svg.attr("width", w).attr("height", H).attr("viewBox", [0, 0, w, H]);
+      svg.selectAll("*").remove();
+      svg.append("line").attr("class", "baseline").style("stroke", "var(--rule)")
+        .attr("x1", x(x0)).attr("x2", x(x1)).attr("y1", base).attr("y2", base);
+      var ticks = narrow ? [1980, 2000, 2020] : [1980, 1990, 2000, 2010, 2020];
+      svg.append("g").selectAll("text").data(ticks).join("text").attr("class", "tick-label")
+        .attr("x", function (t) { return x(t); }).attr("y", base + 20).attr("text-anchor", "middle")
+        .text(function (t) { return t; });
+      var g = svg.append("g").selectAll("g").data(ev).join("g").attr("class", "ev mark")
+        .attr("transform", function (d) { return "translate(" + x(d.x) + "," + (base - d.stack * 14) + ")"; });
+      g.classed("is-dimmed", function (d) { return !visible(d); });
+      g.append("circle").attr("r", 12).attr("class", "hit");
+      var c = g.append("circle").attr("class", "pt").attr("r", 5).style("fill", function (d) { return COL[d.type]; })
+        .style("stroke", "var(--bg)").style("stroke-width", 1.5);
+      R.enter(c, phase, function (s) { s.attr("r", 0); }, function (s) { s.attr("r", 5); });
+      g.on("pointerenter", function (e, d) {
+        highlight(d.i);
+        var b = host.getBoundingClientRect(), p = this.getBoundingClientRect();
+        tip.show(R.tipHTML({ title: d.title, rows: [[d.when, LABEL[d.type]]], note: d.act }), p.left - b.left + p.width / 2, p.top - b.top);
+      }).on("pointerleave", function () { highlight(null); tip.hide(); });
+    });
+
+    items.on("pointerenter", function (e, d) { highlight(d.i); }).on("pointerleave", function () { highlight(null); });
+    R.dismissOutside(document.querySelector(".radar"), function () { tip.hide(); highlight(null); });
+
+    // ---- filtri ----
+    d3.selectAll("#pills .r-pill").on("click", function () {
+      filter = this.getAttribute("data-f");
+      d3.selectAll("#pills .r-pill").attr("aria-pressed", function () { return this.getAttribute("data-f") === filter; });
+      items.attr("hidden", function (d) { return visible(d) ? null : ""; });
+      d3.select(".oggi").attr("hidden", filter === "regola" ? "" : null);
+      highlight(null);
+      R.scheduleHeight();
+    });
+  }).catch(function (e) { R.fail("#list", e); });
+})();
+</script>
+</body>
+</html>

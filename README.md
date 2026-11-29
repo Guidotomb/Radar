@@ -8,6 +8,9 @@ Indice con anteprime e snippet: https://guidotomb.github.io/Radar/
 
 | Dataviz | URL | Dati | Fonte | Note |
 |---|---|---|---|---|
+| Le banche segnalano in tre settimane, la Pa in più di un anno | https://guidotomb.github.io/Radar/riciclaggio-segnalazioni/ | `data/riciclaggio-tempi-segnalazione.csv` | Uif, Quaderno dell'antiriciclaggio, I semestre 2026 | Valori mediani in giorni tra operazione e segnalazione (Tav. b.4). Mediana di tutte le segnalazioni: 23 giorni. Il rapporto 397/23 nel big number è calcolato. |
+| Le regole stringono, i clan cambiano strada | https://guidotomb.github.io/Radar/riciclaggio-cronologia/ | `data/riciclaggio-cronologia.csv, data/riciclaggio-cronologia-oggi.csv` | Normattiva; Banca d'Italia; Bce; Amministrazione federale svizzera; Uif, Rapporto annuale 2025; Guardia di Finanza | Nella linea del tempo solo eventi con data certa. Gli strumenti documentati dal Rapporto Uif 2025 (Iban virtuali, riciclaggio come servizio, criptovalute) sono in un riquadro a parte, senza anno. |
+| Underground banking, così la banca clandestina ripulisce il denaro dei clan | https://guidotomb.github.io/Radar/riciclaggio-underground-banking/ | `data/riciclaggio-underground-banking.csv` | Guardia di Finanza; Uif, Rapporto annuale 2025 | Schema semplificato sul meccanismo della banca occulta di Pero (Guardia di Finanza, ottobre 2026): commissione 2-5%, conti in Lussemburgo, Lituania e Germania. Dettagli di ogni fase al passaggio del cursore. |
 | Trentacinque anni di leggi sugli animali di casa | https://guidotomb.github.io/Radar/animali-leggi/ | `data/animali-tappe.csv` | Normattiva; Camera dei deputati; Senato della Repubblica; bollettini regionali | Solo norme in vigore: leggi nazionali e norme regionali sulla sepoltura. Dal 2015 l'asse del tempo si allarga (segnalato nel grafico). Lombardia 2019: norma impugnata dal governo, operativa con il regolamento regionale 4/2022. |
 | Più tutele per gli animali, nessun permesso per chi li perde | https://guidotomb.github.io/Radar/animali-tutele/ | `data/animali-tutele.csv` | Normattiva; Camera dei deputati; Senato della Repubblica; bollettini regionali | Tutele in vigore in tutta Italia, solo in alcune Regioni e proposte non ancora approvate (C. 2453 Dori, C. 2187 Zanella e abbinate, C. 2525 Cherchi, proposte regionali in Veneto). Esclusi gli accordi aziendali. |
 | Sepolti accanto al padrone: si può in sette Regioni | https://guidotomb.github.io/Radar/animali-sepoltura/ | `data/animali-sepoltura-regioni.csv, data/animali-sepoltura-luoghi.csv, data/animali-regioni.geojson` | Bollettini ufficiali e consigli regionali; Comuni; Agi; confini regionali Istat | Ceneri con il proprietario: Lombardia, Piemonte, Liguria, Abruzzo, Toscana, Campania, Umbria. In grigio le Regioni dove non risultano norme specifiche. Cimiteri e Comuni: selezione di luoghi noti, coordinate indicative. Confini semplificati. |
@@ -35,6 +38,33 @@ Ogni pagina legge il proprio CSV da `data/` (separatore `;`, virgola decimale, U
 ## Snippet per il CMS
 
 Lo script va incollato inline (mai richiamato da un file esterno). Se in un articolo ci sono più dataviz, può restare in ognuna: si attiva una volta sola.
+
+### Le banche segnalano in tre settimane, la Pa in più di un anno
+
+```html
+<iframe src="https://guidotomb.github.io/Radar/riciclaggio-segnalazioni/" width="100%" height="612" frameborder="0" scrolling="no" title="Le banche segnalano in tre settimane, la Pa in più di un anno"></iframe>
+<script>
+(function(){if(window.__radarQNv2)return;window.__radarQNv2=1;var O="https://guidotomb.github.io";var MQ=window.matchMedia("(prefers-color-scheme:dark)");function frames(){return Array.prototype.filter.call(document.getElementsByTagName("iframe"),function(f){return(f.getAttribute("src")||"").indexOf(O+"/")===0;});}function theme(){var t=document.documentElement.getAttribute("data-theme");return t==="dark"||t==="light"?t:(MQ.matches?"dark":"light");}function bgOf(el){for(;el&&el.nodeType===1;el=el.parentElement){var c=getComputedStyle(el).backgroundColor;if(c&&c !=="transparent"&&!/rgba\([^)]*,\s*0\)$/.test(c))return c;}return null;}function send(f){try{f.contentWindow.postMessage({sentinel:"radar-qn",type:"theme",theme:theme(),bg:bgOf(f.parentElement)},O);}catch(e){}}function sendAll(){frames().forEach(send);}window.addEventListener("message",function(e){if(e.origin !==O)return;var d=e.data;if(!d||d.sentinel !=="radar-qn"||d.type !=="height")return;frames().forEach(function(f){if(f.contentWindow !==e.source)return;var h=Math.ceil(+d.height);if(h > 0&&20000 > h)f.style.height=h+"px";send(f);});});new MutationObserver(function(){sendAll();setTimeout(sendAll,400);}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});if(MQ.addEventListener)MQ.addEventListener("change",sendAll);})();
+</script>
+```
+
+### Le regole stringono, i clan cambiano strada
+
+```html
+<iframe src="https://guidotomb.github.io/Radar/riciclaggio-cronologia/" width="100%" height="1914" frameborder="0" scrolling="no" title="Le regole stringono, i clan cambiano strada"></iframe>
+<script>
+(function(){if(window.__radarQNv2)return;window.__radarQNv2=1;var O="https://guidotomb.github.io";var MQ=window.matchMedia("(prefers-color-scheme:dark)");function frames(){return Array.prototype.filter.call(document.getElementsByTagName("iframe"),function(f){return(f.getAttribute("src")||"").indexOf(O+"/")===0;});}function theme(){var t=document.documentElement.getAttribute("data-theme");return t==="dark"||t==="light"?t:(MQ.matches?"dark":"light");}function bgOf(el){for(;el&&el.nodeType===1;el=el.parentElement){var c=getComputedStyle(el).backgroundColor;if(c&&c !=="transparent"&&!/rgba\([^)]*,\s*0\)$/.test(c))return c;}return null;}function send(f){try{f.contentWindow.postMessage({sentinel:"radar-qn",type:"theme",theme:theme(),bg:bgOf(f.parentElement)},O);}catch(e){}}function sendAll(){frames().forEach(send);}window.addEventListener("message",function(e){if(e.origin !==O)return;var d=e.data;if(!d||d.sentinel !=="radar-qn"||d.type !=="height")return;frames().forEach(function(f){if(f.contentWindow !==e.source)return;var h=Math.ceil(+d.height);if(h > 0&&20000 > h)f.style.height=h+"px";send(f);});});new MutationObserver(function(){sendAll();setTimeout(sendAll,400);}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});if(MQ.addEventListener)MQ.addEventListener("change",sendAll);})();
+</script>
+```
+
+### Underground banking, così la banca clandestina ripulisce il denaro dei clan
+
+```html
+<iframe src="https://guidotomb.github.io/Radar/riciclaggio-underground-banking/" width="100%" height="726" frameborder="0" scrolling="no" title="Underground banking, così la banca clandestina ripulisce il denaro dei clan"></iframe>
+<script>
+(function(){if(window.__radarQNv2)return;window.__radarQNv2=1;var O="https://guidotomb.github.io";var MQ=window.matchMedia("(prefers-color-scheme:dark)");function frames(){return Array.prototype.filter.call(document.getElementsByTagName("iframe"),function(f){return(f.getAttribute("src")||"").indexOf(O+"/")===0;});}function theme(){var t=document.documentElement.getAttribute("data-theme");return t==="dark"||t==="light"?t:(MQ.matches?"dark":"light");}function bgOf(el){for(;el&&el.nodeType===1;el=el.parentElement){var c=getComputedStyle(el).backgroundColor;if(c&&c !=="transparent"&&!/rgba\([^)]*,\s*0\)$/.test(c))return c;}return null;}function send(f){try{f.contentWindow.postMessage({sentinel:"radar-qn",type:"theme",theme:theme(),bg:bgOf(f.parentElement)},O);}catch(e){}}function sendAll(){frames().forEach(send);}window.addEventListener("message",function(e){if(e.origin !==O)return;var d=e.data;if(!d||d.sentinel !=="radar-qn"||d.type !=="height")return;frames().forEach(function(f){if(f.contentWindow !==e.source)return;var h=Math.ceil(+d.height);if(h > 0&&20000 > h)f.style.height=h+"px";send(f);});});new MutationObserver(function(){sendAll();setTimeout(sendAll,400);}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});if(MQ.addEventListener)MQ.addEventListener("change",sendAll);})();
+</script>
+```
 
 ### Trentacinque anni di leggi sugli animali di casa
 

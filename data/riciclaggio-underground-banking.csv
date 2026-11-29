@@ -1,0 +1,6 @@
+Id;Numero;Titolo;In breve;Dettaglio;Zona
+clan;1;Il clan;Ha contanti da droga o evasione;Il denaro da ripulire nasce quasi sempre in contanti, per esempio dal traffico di stupefacenti o dall'evasione fiscale. Il clan lo consegna alla banca clandestina.;italia
+sportello;2;Sportello clandestino;Un negozio, un'agenzia, un autonoleggio;Raccoglie il contante e avvisa i referenti all'estero. Nell'inchiesta di Pero la banca occulta lavorava dietro un'attività di autonoleggio.;italia
+imprese;3;Imprese compiacenti;Pagano false fatture con bonifici;Fanno bonifici a società di comodo per fatture false e ricevono indietro la stessa somma in contanti, meno una commissione del 2-5%. Così abbassano anche le tasse.;italia
+conti;4;Conti all'estero;Ricevono i bonifici;I bonifici finiscono su conti in altri Paesi (a Pero in Lussemburgo, Lituania e Germania) e da lì passano anche su portafogli di criptovalute.;estero
+destinatari;5;Destinatari finali;Fornitori di droga, soci, prestanome;Dall'estero il denaro, ormai in apparenza regolare, arriva a chi indica il clan: a Pero anche su conti in Asia, Canada e Sud America.;estero

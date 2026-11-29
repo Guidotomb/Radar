@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quanto tempo serve per segnalare un'operazione sospetta – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Le banche segnalano in tre settimane, la Pa in più di un anno</h1>
+    <p class="r-sub">Giorni tra l'operazione e la segnalazione alla Uif (valore mediano), per categoria di segnalante, primo semestre 2026</p>
+  </header>
+
+  <div class="r-big" aria-hidden="true">
+    <span class="r-big__num"><span id="big-num">&nbsp;</span> <span class="r-big__unit">giorni</span></span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <figure class="r-chart" id="chart"></figure>
+
+  <p class="r-note">Il valore mediano indica che metà delle segnalazioni arriva prima e metà dopo. Passa sopra una barra per il dettaglio.</p>
+
+  <footer class="r-foot">
+    <span>Fonte: Uif, Quaderno dell'antiriciclaggio, I semestre 2026</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var TOT = 23, TOT_PREV = 26;   // mediana di tutte le segnalazioni: I sem. 2026 e 2025 (Tav. b.4)
+
+  R.loadCSV("../data/riciclaggio-tempi-segnalazione.csv").then(function (rows) {
+    var data = rows.map(function (r) { return { k: r["Categoria"], v: R.num(r["Giorni"]) }; })
+      .sort(function (a, b) { return a.v - b.v; });
+    var max = data[data.length - 1];
+
+    // big number
+    d3.select("#big-num").text(fmt(R.reduced ? max.v : 0, 0));
+    R.onFirstView(document.querySelector(".r-big"), function () {
+      R.countUp(d3.select("#big-num"), max.v, function (v) { return fmt(v, 0); }, R.reduced ? "static" : "play");
+    });
+    d3.select("#big-label").text("per le segnalazioni della " + max.k.toLowerCase() + ": oltre " +
+      Math.floor(max.v / TOT) + " volte il tempo mediano di tutte le segnalazioni (" + TOT + " giorni)");
+
+    var host = document.getElementById("chart");
+    var tip = R.tooltip(host);
+    var svg = d3.select(host).append("svg").attr("role", "img")
+      .attr("aria-label", "Giorni mediani di attesa: " + data.map(function (d) { return d.k + " " + d.v; }).join(", ") + ". Mediana generale " + TOT + " giorni.");
+
+    R.responsive(host, function (w, phase) {
+      var narrow = R.isNarrow(w);
+      var labelW = narrow ? 0 : 200, bh = narrow ? 18 : 24, gap = narrow ? 30 : 14, top = 22;
+      var rowH = bh + gap + (narrow ? 0 : 0);
+      var H = top + data.length * (narrow ? bh + 34 : bh + gap) + 4;
+      var x = d3.scaleLinear().domain([0, max.v]).range([labelW, w - 44]);
+      svg.attr("width", w).attr("height", H).attr("viewBox", [0, 0, w, H]);
+      svg.selectAll("*").remove();
+
+      function yOf(i) { return top + i * (narrow ? bh + 34 : bh + gap) + (narrow ? 18 : 0); }
+
+      // linea della mediana generale
+      var ref = svg.append("g").attr("class", "anno");
+      ref.append("line").attr("class", "dash").attr("x1", x(TOT)).attr("x2", x(TOT)).attr("y1", top - 6).attr("y2", H);
+      ref.append("text").attr("x", x(TOT) + 5).attr("y", top - 9)
+        .html("Tutte le segnalazioni: <tspan class='em'>" + TOT + " giorni</tspan>");
+
+      var g = svg.append("g").selectAll("g").data(data).join("g").attr("class", "mark")
+        .attr("transform", function (d, i) { return "translate(0," + yOf(i) + ")"; });
+
+      g.append("text").attr("class", "series-label")
+        .attr("x", narrow ? labelW : labelW - 10).attr("y", narrow ? -6 : bh / 2 + 4)
+        .attr("text-anchor", narrow ? "start" : "end").text(function (d) { return d.k; });
+
+      var bars = g.append("path").style("fill", function (d) { return d === max ? "var(--red)" : "var(--blue)"; });
+      var vals = g.append("text").attr("class", "val-label").attr("y", bh / 2 + 4)
+        .style("paint-order", "stroke").style("stroke", "var(--bg)").style("stroke-width", "4px").style("stroke-linejoin", "round");
+      function final(s) { s.attr("d", function (d) { return R.barPathH(x(0), 0, x(d.v) - x(0), bh, 2); }); }
+      function initial(s) { s.attr("d", function (d) { return R.barPathH(x(0), 0, 0, bh, 2); }); }
+      R.enter(bars, phase, initial, final);
+      vals.attr("x", function (d) { return x(d.v) + 6; });
+      R.countUp(vals, 0, String, "static");
+      vals.each(function (d) { R.countUp(d3.select(this), d.v, function (v) { return fmt(v, 0); }, phase); });
+
+      g.append("rect").attr("class", "hit").attr("x", 0).attr("y", narrow ? -18 : -gap / 2).attr("width", w)
+        .attr("height", narrow ? bh + 26 : bh + gap)
+        .on("pointerenter", function (e, d) {
+          g.classed("is-dimmed", function (o) { return o !== d; });
+          var b = host.getBoundingClientRect(), p = this.getBoundingClientRect();
+          var rel = d.v / TOT;
+          tip.show(R.tipHTML({ title: d.k, value: fmt(d.v, 0), unit: "giorni",
+            rows: [["Rispetto alla mediana generale", (d.v === TOT ? "uguale" : (rel > 1 ? fmt(rel, 1) + " volte" : fmt((1 - rel) * 100, 0) + "% in meno"))]],
+            note: "Metà delle segnalazioni di questa categoria arriva entro " + fmt(d.v, 0) + " giorni dall'operazione." }),
+            Math.min(x(d.v), w - 20), p.top - b.top);
+        })
+        .on("pointerleave", function () { g.classed("is-dimmed", false); tip.hide(); });
+    });
+    R.dismissOutside(host, function () { tip.hide(); });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>
