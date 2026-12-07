@@ -1,0 +1,19 @@
+Città;Lat;Lon;Ruolo
+Milano;45,464;9,190;partenza
+Torino;45,070;7,686;partenza
+Verona;45,438;10,992;partenza
+Venezia;45,440;12,316;partenza
+Bologna;44,494;11,343;partenza
+Firenze;43,770;11,256;partenza
+Pisa;43,716;10,401;partenza
+Ancona;43,616;13,519;partenza
+Roma;41,903;12,496;partenza
+Catania;37,502;15,087;arrivo
+Palermo;38,116;13,361;arrivo
+Reggio Calabria;38,111;15,647;arrivo
+Lamezia Terme;38,966;16,309;arrivo
+Bari;41,117;16,872;arrivo
+Brindisi;40,632;17,936;arrivo
+Cagliari;39,223;9,121;arrivo
+Alghero;40,558;8,320;arrivo
+Olbia;40,923;9,498;arrivo

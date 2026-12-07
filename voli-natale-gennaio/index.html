@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voli a Natale e a gennaio – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<style>
+.r-seg { justify-self: start; display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 7%, var(--bg)); }
+.r-seg button { font: 500 13px/1 var(--sans); color: var(--ink-2); background: none; border: 0; border-radius: 4px; padding: 8px 12px; cursor: pointer; }
+.r-seg button[aria-pressed="true"] { background: var(--bg); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.r-seg button:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.ctrls { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-top: 14px; }
+.rowlab { font-size: 13px; fill: var(--ink); }
+.ratio { font-size: 12px; font-weight: 600; fill: var(--ink-2); }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title" id="title">&nbsp;</h1>
+    <p class="r-sub">Prezzo medio delle cinque offerte più economiche per un volo andata e ritorno da Milano e da Roma, a Natale e nella seconda metà di gennaio</p>
+    <div class="ctrls">
+      <div class="r-seg" role="group" aria-label="Anno" id="seg-y">
+        <button type="button" data-v="2026" aria-pressed="true">Natale 2026</button>
+        <button type="button" data-v="2025" aria-pressed="false">Natale 2025</button>
+      </div>
+      <div class="r-seg" role="group" aria-label="Tratte" id="seg-a">
+        <button type="button" data-v="it" aria-pressed="true">Voli in Italia</button>
+        <button type="button" data-v="all" aria-pressed="false">Anche estero</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="r-big" id="big" aria-hidden="true">
+    <span class="r-big__num" id="big-num">&nbsp;</span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <figure class="r-chart" id="chart" style="margin-top:20px"></figure>
+  <div class="r-key">
+    <span><i class="sw" style="background:var(--grey);border-radius:50%"></i>Gennaio, bassa stagione</span>
+    <span><i class="sw" style="background:var(--blue);border-radius:50%"></i>Natale</span>
+    <span><i class="sw" style="background:var(--red);border-radius:50%"></i>La differenza più ampia</span>
+  </div>
+  <p class="r-note" id="note"></p>
+
+  <footer class="r-foot">
+    <span>Fonte: Altroconsumo, rilevazioni di novembre 2025 e novembre 2026 su Skyscanner</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var eur = function (v) { return fmt(v, 0) + " €"; };
+  var pc = function (v) { return (v >= 0 ? "+" : "") + fmt(v, 0) + "%"; };
+  var yr = "2026", area = "it";
+  var P = {
+    "2026": { nat: "Natale 2026", gen: "Gennaio 2027", period: "dal 19 dicembre 2026 al 2 gennaio 2027, bassa stagione dal 9 al 23 gennaio 2027" },
+    "2025": { nat: "Natale 2025", gen: "Gennaio 2026", period: "dal 20 dicembre 2025 al 2 gennaio 2026, bassa stagione dal 10 al 22 gennaio 2026" }
+  };
+
+  R.loadCSV("../data/voli-natale-gennaio.csv").then(function (rows) {
+    var data = rows.map(function (r) {
+      return { k: r["Tratta"].replace("-", " – "), area: r["Area"],
+        v: { "2026": [R.num(r["Natale 2026"]), R.num(r["Gennaio 2027"])], "2025": [R.num(r["Natale 2025"]), R.num(r["Gennaio 2026"])] } };
+    });
+    function avg(list, y, i) { return d3.mean(list, function (d) { return d.v[y][i]; }); }
+    var ita = data.filter(function (d) { return d.area !== "estero"; });
+
+    var host = document.getElementById("chart");
+    var tip = R.tooltip(host);
+    var clear = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+    var redraw, firstBig = true;
+
+    function header() {
+      var list = area === "it" ? ita : data;
+      var n = avg(list, yr, 0), g = avg(list, yr, 1), gap = (n / g - 1) * 100;
+      var top = d3.greatest(list, function (d) { return d.v[yr][0] / d.v[yr][1]; });
+      var quanto = gap >= 100 ? "più del doppio" : (gap >= 80 ? "quasi il doppio" : "il " + fmt(gap, 0) + "% in più");
+      d3.select("#title").text((area === "it" ? "A Natale i voli in Italia costano " : "A Natale i voli costano ") + quanto + " che a gennaio");
+      var other = yr === "2026" ? "2025" : "2026";
+      var go = (avg(list, other, 0) / avg(list, other, 1) - 1) * 100;
+      d3.select("#big-label").text("quanto costa in più in media un volo a " + P[yr].nat +
+        (area === "it" ? " sulle " + list.length + " tratte italiane" : " sulle " + list.length + " tratte") + " rispetto a gennaio (" + P[other].nat + ": " + pc(go) + ")");
+      var bn = d3.select("#big-num");
+      if (firstBig && !R.reduced) { bn.text(pc(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bn, gap, pc, "play"); }); }
+      else bn.text(pc(gap));
+      firstBig = false;
+      d3.select("#note").text("Natale: " + P[yr].period + ". Prezzi che possono non comprendere il bagaglio. Su " + top.k + " il volo di Natale costa " +
+        fmt(top.v[yr][0] / top.v[yr][1], 1) + " volte quello di gennaio.");
+    }
+
+    d3.selectAll("#seg-y button").on("click", function () {
+      yr = this.getAttribute("data-v"); d3.selectAll("#seg-y button").attr("aria-pressed", function () { return this.getAttribute("data-v") === yr; });
+      header(); redraw("update");
+    });
+    d3.selectAll("#seg-a button").on("click", function () {
+      area = this.getAttribute("data-v"); d3.selectAll("#seg-a button").attr("aria-pressed", function () { return this.getAttribute("data-v") === area; });
+      header(); redraw("static");
+    });
+    header();
+
+    var lastW = 0;
+    R.responsive(host, function (W, phase) { lastW = W; draw(W, phase); });
+    redraw = function (ph) { draw(lastW, ph); };
+
+    function draw(W, phase) {
+      var narrow = R.isNarrow(W);
+      var list = (area === "it" ? ita : data).slice().sort(function (a, b) { return b.v[yr][0] / b.v[yr][1] - a.v[yr][0] / a.v[yr][1]; });
+      var top = list[0];
+      var labW = narrow ? 128 : 160, ratioW = narrow ? 46 : 60;
+      var m = { top: 24, right: ratioW + 8, bottom: 8, left: labW };
+      var row = narrow ? 26 : 28;
+      var H = m.top + m.bottom + row * list.length;
+      var w = W - m.left - m.right;
+      var x = d3.scaleLinear().domain([0, 450]).range([0, w]);
+      var ticks = narrow ? [0, 200, 400] : [0, 100, 200, 300, 400];
+
+      var svg = d3.select(host).select("svg");
+      var fresh = svg.empty() || phase !== "update";
+      if (fresh) {
+        svg.remove();
+        svg = d3.select(host).insert("svg", ".r-tip").attr("role", "img");
+        svg.append("title").text("Prezzi dei voli a Natale e a gennaio per tratta");
+        svg.append("g").attr("class", "root");
+      }
+      svg.attr("width", W).attr("height", H)
+        .attr("aria-label", "Grafico a manubri: per " + list.length + " tratte il prezzo medio di un volo andata e ritorno a " + P[yr].nat +
+          " e a gennaio. La differenza più ampia è su " + top.k + ": " + eur(top.v[yr][0]) + " contro " + eur(top.v[yr][1]) + ".");
+      var g = svg.select("g.root").attr("transform", "translate(" + m.left + "," + m.top + ")");
+      var dur = phase === "update" && !R.reduced ? R.DUR : 0;
+
+      if (fresh) {
+        g.append("g").attr("class", "grid").selectAll("line").data(ticks).join("line")
+          .attr("x1", function (d) { return Math.round(x(d)) + 0.5; }).attr("x2", function (d) { return Math.round(x(d)) + 0.5; })
+          .attr("y1", -4).attr("y2", H - m.top - m.bottom);
+        g.append("g").selectAll("text").data(ticks).join("text").attr("class", "tick-label").attr("text-anchor", "middle")
+          .attr("x", function (d) { return x(d); }).attr("y", -10).text(function (d) { return d === 400 ? "400 €" : fmt(d, 0); });
+        g.append("text").attr("class", "tick-label").attr("x", w + m.right).attr("y", -10).attr("text-anchor", "end").text(narrow ? "Diff." : "Differenza");
+        g.append("g").attr("class", "rows");
+      }
+      var rowsG = g.select("g.rows");
+      var rg = rowsG.selectAll("g.row").data(list, function (d) { return d.k; });
+      var enterG = rg.enter().append("g").attr("class", "row");
+      enterG.append("text").attr("class", "rowlab").attr("x", -labW).attr("y", row / 2).attr("dy", "0.35em");
+      enterG.append("line").attr("class", "conn mark").attr("y1", row / 2).attr("y2", row / 2).style("stroke", "var(--grey-light)").attr("stroke-width", 3);
+      enterG.append("circle").attr("class", "dg mark").attr("cy", row / 2).attr("r", 5).style("fill", "var(--grey)");
+      enterG.append("circle").attr("class", "dn mark").attr("cy", row / 2).attr("r", 6).style("stroke", "var(--bg)").attr("stroke-width", 1.5);
+      enterG.append("text").attr("class", "val-label vn").attr("y", row / 2).attr("dy", "0.35em");
+      enterG.append("text").attr("class", "ratio").attr("x", w + m.right).attr("y", row / 2).attr("dy", "0.35em").attr("text-anchor", "end");
+      enterG.append("rect").attr("class", "hit").attr("x", -labW).attr("height", row);
+      rg.exit().remove();
+      var all = enterG.merge(rg);
+      all.select(".hit").attr("width", W);
+      all.select(".rowlab").text(function (d) { return narrow ? d.k.replace("Lamezia Terme", "Lamezia") : d.k; }).style("font-weight", function (d) { return d === top ? 600 : null; });
+      all.select(".ratio").attr("x", w + m.right).style("fill", function (d) { return d === top ? "var(--red)" : null; });
+
+      var t = function (sel) { return dur ? sel.transition().duration(dur).ease(R.EASE) : sel; };
+      t(all).attr("transform", function (d, i) { return "translate(0," + i * row + ")"; });
+      var nx = function (d) { return x(d.v[yr][0]); }, gx = function (d) { return x(d.v[yr][1]); };
+      var col = function (d) { return d === top ? "var(--red)" : "var(--blue)"; };
+
+      if (phase === "pre" || phase === "play") {
+        all.select(".conn").attr("x1", gx).attr("x2", gx);
+        all.select(".dg").attr("cx", gx);
+        all.select(".dn").attr("cx", gx).style("fill", col).style("opacity", 0);
+        all.select(".vn").attr("x", gx).style("opacity", 0).text(function (d) { return eur(d.v[yr][0]); });
+        all.select(".ratio").style("opacity", 0).text(function (d) { return pc((d.v[yr][0] / d.v[yr][1] - 1) * 100); });
+      }
+      if (phase !== "pre") {
+        var tr = function (sel) { return (phase === "play" || dur) ? sel.transition().duration(R.DUR).ease(R.EASE) : sel; };
+        tr(all.select(".conn")).attr("x1", function (d) { return Math.min(nx(d), gx(d)); }).attr("x2", function (d) { return Math.max(nx(d), gx(d)); });
+        tr(all.select(".dg")).attr("cx", gx);
+        tr(all.select(".dn")).attr("cx", nx).style("fill", col).style("opacity", 1);
+        all.select(".vn").text(function (d) { return eur(d.v[yr][0]); }).attr("text-anchor", function (d) { return nx(d) >= gx(d) ? "start" : "end"; })
+          .style("fill", function (d) { return d === top ? "var(--red)" : null; });
+        tr(all.select(".vn")).attr("x", function (d) { return nx(d) >= gx(d) ? nx(d) + 10 : nx(d) - 10; }).style("opacity", 1);
+        all.select(".ratio").text(function (d) { return pc((d.v[yr][0] / d.v[yr][1] - 1) * 100); });
+        tr(all.select(".ratio")).style("opacity", 1);
+      }
+
+      clear = function () { all.selectAll(".mark,.vn").classed("is-dimmed", false); };
+      all.select(".hit").on("pointerenter pointerdown", function (ev, d) {
+        all.each(function (q) { d3.select(this).selectAll(".mark,.vn").classed("is-dimmed", q !== d); });
+        var i = list.indexOf(d);
+        var other = yr === "2026" ? "2025" : "2026";
+        tip.show(R.tipHTML({
+          title: d.k, value: eur(d.v[yr][0]), unit: P[yr].nat,
+          rows: [[P[yr].gen, eur(d.v[yr][1])], ["Differenza", pc((d.v[yr][0] / d.v[yr][1] - 1) * 100)], [P[other].nat, eur(d.v[other][0])]],
+          note: (d.v[yr][0] < d.v[yr][1]) ? "Su questa tratta gennaio costa più di Natale" : null
+        }), Math.min(m.left + Math.max(nx(d), gx(d)), W - 40), m.top + i * row + row / 2);
+      }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+      R.scheduleHeight();
+    }
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>

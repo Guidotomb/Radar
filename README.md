@@ -8,6 +8,9 @@ Indice con anteprime e snippet: https://guidotomb.github.io/Radar/
 
 | Dataviz | URL | Dati | Fonte | Note |
 |---|---|---|---|---|
+| I voli costano quasi il doppio del 2019 | https://guidotomb.github.io/Radar/voli-prezzi/ | `data/voli-prezzi.csv` | Eurostat, indice armonizzato dei prezzi al consumo (Hicp) | Indice del trasporto aereo passeggeri (2015 = 100), gennaio 2019 - ottobre 2026. +86% = media 2025 su media 2019, calcolato dal CSV. Pulsanti per evidenziare dicembre o agosto. 2020 segnalato come anno della pandemia. |
+| Per tornare al Sud a Natale in aereo si spende fino a 561 euro | https://guidotomb.github.io/Radar/voli-mappa/ | `data/voli-tratte.csv, data/voli-citta.csv, data/voli-treni.csv, data/voli-confini.geojson` | Assoutenti, rilevazione su Skyscanner e sui siti di Trenitalia e Italo del 2 dicembre 2026; confini Natural Earth | Prezzo minimo andata e ritorno 23 dicembre - 6 gennaio: 33 tratte aeree da 9 città e 6 tariffe ferroviarie. Natale 2025 (tooltip) da Assoutenti, rilevazioni di fine novembre e inizio dicembre 2025, solo per 6 tratte. Coordinate indicative. |
+| A Natale i voli in Italia costano più del doppio che a gennaio | https://guidotomb.github.io/Radar/voli-natale-gennaio/ | `data/voli-natale-gennaio.csv` | Altroconsumo, rilevazioni di novembre 2025 e novembre 2026 su Skyscanner | Media delle cinque offerte più economiche andata e ritorno da Milano e Roma, 24 tratte (16 italiane). Natale 2026: 19 dicembre - 2 gennaio, gennaio: 9-23 gennaio 2027. Natale 2025: 20 dicembre - 2 gennaio, gennaio: 10-22 gennaio 2026. Titolo e percentuali calcolati dal CSV; differenze arrotondate (Altroconsumo tronca: 691% su Milano-Catania). |
 | Le banche segnalano in tre settimane, la Pa in più di un anno | https://guidotomb.github.io/Radar/riciclaggio-segnalazioni/ | `data/riciclaggio-tempi-segnalazione.csv` | Uif, Quaderno dell'antiriciclaggio, I semestre 2026 | Valori mediani in giorni tra operazione e segnalazione (Tav. b.4). Mediana di tutte le segnalazioni: 23 giorni. Il rapporto 397/23 nel big number è calcolato. |
 | Le regole stringono, i clan cambiano strada | https://guidotomb.github.io/Radar/riciclaggio-cronologia/ | `data/riciclaggio-cronologia.csv, data/riciclaggio-cronologia-oggi.csv` | Normattiva; Banca d'Italia; Bce; Amministrazione federale svizzera; Uif, Rapporto annuale 2025; Guardia di Finanza | Nella linea del tempo solo eventi con data certa. Gli strumenti documentati dal Rapporto Uif 2025 (Iban virtuali, riciclaggio come servizio, criptovalute) sono in un riquadro a parte, senza anno. |
 | Underground banking, così la banca clandestina ripulisce il denaro dei clan | https://guidotomb.github.io/Radar/riciclaggio-underground-banking/ | `data/riciclaggio-underground-banking.csv` | Guardia di Finanza; Uif, Rapporto annuale 2025 | Schema semplificato sul meccanismo della banca occulta di Pero (Guardia di Finanza, ottobre 2026): commissione 2-5%, conti in Lussemburgo, Lituania e Germania. Dettagli di ogni fase al passaggio del cursore. |
@@ -38,6 +41,33 @@ Ogni pagina legge il proprio CSV da `data/` (separatore `;`, virgola decimale, U
 ## Snippet per il CMS
 
 Lo script va incollato inline (mai richiamato da un file esterno). Se in un articolo ci sono più dataviz, può restare in ognuna: si attiva una volta sola.
+
+### I voli costano quasi il doppio del 2019
+
+```html
+<iframe src="https://guidotomb.github.io/Radar/voli-prezzi/" width="100%" height="696" frameborder="0" scrolling="no" title="I voli costano quasi il doppio del 2019"></iframe>
+<script>
+(function(){if(window.__radarQNv2)return;window.__radarQNv2=1;var O="https://guidotomb.github.io";var MQ=window.matchMedia("(prefers-color-scheme:dark)");function frames(){return Array.prototype.filter.call(document.getElementsByTagName("iframe"),function(f){return(f.getAttribute("src")||"").indexOf(O+"/")===0;});}function theme(){var t=document.documentElement.getAttribute("data-theme");return t==="dark"||t==="light"?t:(MQ.matches?"dark":"light");}function bgOf(el){for(;el&&el.nodeType===1;el=el.parentElement){var c=getComputedStyle(el).backgroundColor;if(c&&c !=="transparent"&&!/rgba\([^)]*,\s*0\)$/.test(c))return c;}return null;}function send(f){try{f.contentWindow.postMessage({sentinel:"radar-qn",type:"theme",theme:theme(),bg:bgOf(f.parentElement)},O);}catch(e){}}function sendAll(){frames().forEach(send);}window.addEventListener("message",function(e){if(e.origin !==O)return;var d=e.data;if(!d||d.sentinel !=="radar-qn"||d.type !=="height")return;frames().forEach(function(f){if(f.contentWindow !==e.source)return;var h=Math.ceil(+d.height);if(h > 0&&20000 > h)f.style.height=h+"px";send(f);});});new MutationObserver(function(){sendAll();setTimeout(sendAll,400);}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});if(MQ.addEventListener)MQ.addEventListener("change",sendAll);})();
+</script>
+```
+
+### Per tornare al Sud a Natale in aereo si spende fino a 561 euro
+
+```html
+<iframe src="https://guidotomb.github.io/Radar/voli-mappa/" width="100%" height="914" frameborder="0" scrolling="no" title="Per tornare al Sud a Natale in aereo si spende fino a 561 euro"></iframe>
+<script>
+(function(){if(window.__radarQNv2)return;window.__radarQNv2=1;var O="https://guidotomb.github.io";var MQ=window.matchMedia("(prefers-color-scheme:dark)");function frames(){return Array.prototype.filter.call(document.getElementsByTagName("iframe"),function(f){return(f.getAttribute("src")||"").indexOf(O+"/")===0;});}function theme(){var t=document.documentElement.getAttribute("data-theme");return t==="dark"||t==="light"?t:(MQ.matches?"dark":"light");}function bgOf(el){for(;el&&el.nodeType===1;el=el.parentElement){var c=getComputedStyle(el).backgroundColor;if(c&&c !=="transparent"&&!/rgba\([^)]*,\s*0\)$/.test(c))return c;}return null;}function send(f){try{f.contentWindow.postMessage({sentinel:"radar-qn",type:"theme",theme:theme(),bg:bgOf(f.parentElement)},O);}catch(e){}}function sendAll(){frames().forEach(send);}window.addEventListener("message",function(e){if(e.origin !==O)return;var d=e.data;if(!d||d.sentinel !=="radar-qn"||d.type !=="height")return;frames().forEach(function(f){if(f.contentWindow !==e.source)return;var h=Math.ceil(+d.height);if(h > 0&&20000 > h)f.style.height=h+"px";send(f);});});new MutationObserver(function(){sendAll();setTimeout(sendAll,400);}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});if(MQ.addEventListener)MQ.addEventListener("change",sendAll);})();
+</script>
+```
+
+### A Natale i voli in Italia costano più del doppio che a gennaio
+
+```html
+<iframe src="https://guidotomb.github.io/Radar/voli-natale-gennaio/" width="100%" height="911" frameborder="0" scrolling="no" title="A Natale i voli in Italia costano più del doppio che a gennaio"></iframe>
+<script>
+(function(){if(window.__radarQNv2)return;window.__radarQNv2=1;var O="https://guidotomb.github.io";var MQ=window.matchMedia("(prefers-color-scheme:dark)");function frames(){return Array.prototype.filter.call(document.getElementsByTagName("iframe"),function(f){return(f.getAttribute("src")||"").indexOf(O+"/")===0;});}function theme(){var t=document.documentElement.getAttribute("data-theme");return t==="dark"||t==="light"?t:(MQ.matches?"dark":"light");}function bgOf(el){for(;el&&el.nodeType===1;el=el.parentElement){var c=getComputedStyle(el).backgroundColor;if(c&&c !=="transparent"&&!/rgba\([^)]*,\s*0\)$/.test(c))return c;}return null;}function send(f){try{f.contentWindow.postMessage({sentinel:"radar-qn",type:"theme",theme:theme(),bg:bgOf(f.parentElement)},O);}catch(e){}}function sendAll(){frames().forEach(send);}window.addEventListener("message",function(e){if(e.origin !==O)return;var d=e.data;if(!d||d.sentinel !=="radar-qn"||d.type !=="height")return;frames().forEach(function(f){if(f.contentWindow !==e.source)return;var h=Math.ceil(+d.height);if(h > 0&&20000 > h)f.style.height=h+"px";send(f);});});new MutationObserver(function(){sendAll();setTimeout(sendAll,400);}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});if(MQ.addEventListener)MQ.addEventListener("change",sendAll);})();
+</script>
+```
 
 ### Le banche segnalano in tre settimane, la Pa in più di un anno
 

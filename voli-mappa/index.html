@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quanto costa volare al Sud a Natale – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<style>
+.r-seg { justify-self: start; display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; margin-top: 14px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 7%, var(--bg)); }
+.r-seg button { font: 500 13px/1 var(--sans); color: var(--ink-2); background: none; border: 0; border-radius: 4px; padding: 8px 12px; cursor: pointer; }
+.r-seg button[aria-pressed="true"] { background: var(--bg); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.r-seg button:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.r-seg__lab { font-size: 12px; color: var(--ink-2); margin: 16px 0 0; }
+.wrapmap { display: flex; gap: 24px; align-items: flex-start; margin-top: 18px; }
+.wrapmap > #map { flex: 1 1 58%; min-width: 0; margin: 0; }
+.wrapmap > #list { flex: 1 1 42%; min-width: 0; margin: 0; }
+@media (max-width: 559px) { .wrapmap { flex-direction: column; } .wrapmap > * { width: 100%; } }
+.land { fill: var(--grey-5); stroke: var(--bg); stroke-width: .6; }
+.land--it { fill: color-mix(in srgb, var(--ink) 12%, var(--bg)); }
+.arc { fill: none; stroke-linecap: round; transition: opacity 180ms ease; }
+.city text { font-size: 12px; fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+.city .sub { font-size: 11px; fill: var(--ink-2); }
+.sw--line { width: 16px; height: 4px; border-radius: 2px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title" id="title">&nbsp;</h1>
+    <p class="r-sub">Prezzo minimo di un volo andata e ritorno, partenza il 23 dicembre e ritorno il 6 gennaio, rilevato il 2 dicembre</p>
+    <p class="r-seg__lab" id="seg-lab">Scegli la città di partenza</p>
+    <div class="r-seg" role="group" aria-labelledby="seg-lab" id="seg"></div>
+  </header>
+
+  <div class="wrapmap">
+    <figure class="r-chart" id="map"></figure>
+    <figure class="r-chart" id="list">
+      <p class="r-chart__head" id="list-head"></p>
+      <p class="r-chart__sub" id="list-sub"></p>
+    </figure>
+  </div>
+  <div class="r-key" id="key"></div>
+
+  <figure class="r-chart" id="trains" style="margin-top:32px">
+    <p class="r-chart__head">E in treno?</p>
+    <p class="r-chart__sub">Prezzo minimo andata e ritorno nelle stesse date, sulle tratte rilevate</p>
+  </figure>
+
+  <footer class="r-foot">
+    <span>Fonte: Assoutenti, rilevazione su Skyscanner e sui siti di Trenitalia e Italo del 2 dicembre 2026; confini Natural Earth</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var eur = function (v) { return fmt(v, 0) + " €"; };
+  var BANDS = [
+    { max: 200, col: "var(--blue-5)", lab: "Meno di 200 €" },
+    { max: 300, col: "var(--blue-4)", lab: "200–299 €" },
+    { max: 400, col: "var(--blue-3)", lab: "300–399 €" },
+    { max: 500, col: "var(--blue-2)", lab: "400–499 €" },
+    { max: 1e9, col: "var(--red)", lab: "500 € e oltre" }
+  ];
+  function band(v) { for (var i = 0; i < BANDS.length; i++) if (v < BANDS[i].max) return BANDS[i]; }
+  var sel = "Tutte";
+  try { var qd = new URLSearchParams(location.search).get("da"); if (qd) sel = qd; } catch (e) {}
+
+  Promise.all([R.loadCSV("../data/voli-tratte.csv"), R.loadCSV("../data/voli-citta.csv"), R.loadCSV("../data/voli-treni.csv"),
+    fetch("../data/voli-confini.geojson").then(function (r) { return r.json(); })]).then(function (res) {
+    var routes = res[0].map(function (r) { return { from: r["Partenza"], to: r["Arrivo"], p: R.num(r["Natale 2026"]), p25: R.num(r["Natale 2025"]) }; });
+    var cities = {}; res[1].forEach(function (r) { cities[r["Città"]] = { name: r["Città"], lat: R.num(r["Lat"]), lon: R.num(r["Lon"]), role: r["Ruolo"] }; });
+    var trains = res[2].map(function (r) { return { route: r["Tratta"], op: r["Treno"], p: R.num(r["Prezzo"]), air: R.num(r["Aereo stessa tratta"]) }; });
+    var geo = res[3];
+    var max = d3.greatest(routes, function (d) { return d.p; });
+    d3.select("#title").text("Per tornare al Sud a Natale in aereo si spende fino a " + fmt(max.p, 0) + " euro");
+
+    var froms = Array.from(new Set(routes.map(function (d) { return d.from; })));
+    froms.sort(function (a, b) { return d3.descending(routes.filter(function (d) { return d.from === a; }).length, routes.filter(function (d) { return d.from === b; }).length) || d3.ascending(a, b); });
+    var seg = d3.select("#seg").selectAll("button").data(["Tutte"].concat(froms)).join("button").attr("type", "button")
+      .attr("aria-pressed", function (d) { return d === sel; }).text(function (d) { return d; })
+      .on("click", function (ev, d) { sel = d; seg.attr("aria-pressed", function (q) { return q === sel; }); update(); });
+
+    d3.select("#key").html(BANDS.map(function (b) { return '<span><i class="sw sw--line" style="background:' + b.col + '"></i>' + b.lab + "</span>"; }).join(""));
+
+    var host = document.getElementById("map"), listHost = document.getElementById("list");
+    var tip = R.tooltip(host);
+    R.dismissOutside(host, function () { tip.hide(); });
+    var update = function () {};
+
+    function tipRoute(d) {
+      var rows = [];
+      if (d.p25 != null) rows.push(["Natale 2025", eur(d.p25)]);
+      var note = d.p25 != null ? (d.p >= d.p25 ? "+" : "") + fmt((d.p / d.p25 - 1) * 100, 0) + "% rispetto all'anno scorso" : null;
+      return R.tipHTML({ title: d.from + " – " + d.to, value: eur(d.p), unit: "andata e ritorno", rows: rows, note: note });
+    }
+
+    var drawnOnce = false;
+    R.responsive(host, function (W, phase) {
+      var narrow = W < 400;
+      var padL = narrow ? 58 : 66, padR = narrow ? 84 : 96, padT = 30, padB = 16;
+      var ext = { type: "MultiPoint", coordinates: [[7.6, 46.0], [18.0, 37.2], [8.2, 39.0], [18.0, 40.6], [12.3, 45.5]] };
+      var proj = d3.geoConicConformal().rotate([-12.5, 0]).parallels([38, 46]).fitWidth(W - padL - padR, ext);
+      var b = d3.geoPath(proj).bounds(ext);
+      proj.translate([proj.translate()[0] - b[0][0] + padL, proj.translate()[1] - b[0][1] + padT]);
+      var H = Math.ceil(b[1][1] - b[0][1] + padT + padB);
+      var path = d3.geoPath(proj);
+      function pt(c) { return proj([c.lon, c.lat]); }
+      function arcD(d) {
+        var a = pt(cities[d.from]), b = pt(cities[d.to]);
+        var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1];
+        var k = 0.18;
+        return "M" + a[0] + "," + a[1] + "Q" + (mx + dy * k) + "," + (my - dx * k) + " " + b[0] + "," + b[1];
+      }
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Mappa delle tratte aeree dal Nord al Sud e alle isole con il prezzo minimo a Natale. La più cara è " +
+          max.from + "–" + max.to + " con " + eur(max.p) + ".");
+      svg.append("title").text("Prezzi dei voli di Natale dal Nord verso Sud e isole");
+      var clip = svg.append("clipPath").attr("id", "clip").append("rect").attr("width", W).attr("height", H);
+      var gm = svg.append("g").attr("clip-path", "url(#clip)");
+      gm.selectAll("path").data(geo.features).join("path").attr("d", path)
+        .attr("class", function (f) { return f.properties.name === "Italy" || f.properties.name === "San Marino" || f.properties.name === "Vatican" ? "land land--it" : "land"; });
+
+      var ga = svg.append("g"), gc = svg.append("g");
+      var arcs = ga.selectAll("path").data(routes.slice().sort(function (a, b) { return a.p - b.p; })).join("path")
+        .attr("class", "arc").attr("d", arcD).style("stroke", function (d) { return band(d.p).col; });
+      var hits = ga.selectAll("path.hitarc").data(routes).join("path").attr("class", "hitarc").attr("d", arcD)
+        .style("fill", "none").style("stroke", "transparent").attr("stroke-width", 12).style("cursor", "pointer");
+
+      update = function (ph) {
+        var on = function (d) { return sel === "Tutte" || d.from === sel; };
+        arcs.attr("stroke-width", function (d) { return sel !== "Tutte" && on(d) ? 2.5 : 1.6; })
+          .style("opacity", function (d) { return on(d) ? 1 : 0.12; });
+        hits.style("pointer-events", function (d) { return on(d) ? "stroke" : "none"; });
+        var active = routes.filter(on);
+        var names = new Set(); active.forEach(function (d) { names.add(d.from); names.add(d.to); });
+        var cs = Object.values(cities).filter(function (c) { return names.has(c.name) || sel === "Tutte"; });
+        var cg = gc.selectAll("g.city").data(cs, function (c) { return c.name; }).join("g").attr("class", "city")
+          .attr("transform", function (c) { var p = pt(c); return "translate(" + p[0] + "," + p[1] + ")"; });
+        cg.selectAll("*").remove();
+        cg.append("circle").attr("r", function (c) { return c.name === sel ? 4.5 : 3; })
+          .style("fill", function (c) { return c.role === "partenza" ? "var(--ink)" : "var(--bg)"; })
+          .style("stroke", "var(--ink)").attr("stroke-width", 1.25);
+        var showLab = function (c) { return sel !== "Tutte" || c.role === "arrivo" || !narrow; };
+        // posizione delle etichette: [dx, dy, ancoraggio]
+        var POS = { Torino: [-7, 0, "end"], Pisa: [-7, 0, "end"], Firenze: [4, 13, "start"], Cagliari: [-7, 0, "end"], Alghero: [-7, 0, "end"],
+          Palermo: [-7, 0, "end"], Roma: [-7, 0, "end"], Milano: [-6, -9, "end"], Verona: [0, -10, "middle"], Venezia: [7, 0, "start"], Bologna: [7, 0, "start"], Bari: [0, -10, "middle"] };
+        cg.filter(showLab).each(function (c) {
+          var g = d3.select(this), ps = POS[c.name] || [7, 0, "start"];
+          var t = g.append("text").attr("x", ps[0]).attr("y", ps[1]).attr("dy", "0.35em")
+            .attr("text-anchor", ps[2]).attr("font-weight", c.name === sel ? 700 : 500).text(c.name);
+          if (false) {
+            var r = active.find(function (d) { return d.to === c.name; });
+            if (r) t.append("tspan").attr("font-weight", 700).style("fill", band(r.p).col === "var(--red)" ? "var(--red)" : "var(--ink)").text(" " + eur(r.p));
+          }
+        });
+        drawList(active);
+        R.scheduleHeight();
+      };
+
+      hits.on("pointerenter pointerdown", function (ev, d) {
+        arcs.classed("is-dimmed", function (q) { return q !== d; });
+        var p = d3.pointer(ev, host);
+        tip.show(tipRoute(d), p[0], p[1]);
+      }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); arcs.classed("is-dimmed", false); } });
+
+      update();
+      if (phase === "play" || (phase === "pre" && false)) {}
+      if (!drawnOnce && !R.reduced) {
+        arcs.each(function () { var L = this.getTotalLength(); d3.select(this).attr("stroke-dasharray", L + " " + L).attr("stroke-dashoffset", L); });
+        R.onFirstView(host, function () { arcs.transition().duration(R.DUR).ease(R.EASE).delay(function (d, i) { return i * 12; }).attr("stroke-dashoffset", 0).on("end", function () { d3.select(this).attr("stroke-dasharray", null); }); });
+      }
+      drawnOnce = true;
+    });
+
+    // ---- elenco a barre ----
+    var ltip = R.tooltip(listHost);
+    R.dismissOutside(listHost, function () { ltip.hide(); });
+    function drawList(active) {
+      var rows = active.slice().sort(function (a, b) { return b.p - a.p; });
+      var all = sel === "Tutte";
+      if (all) rows = rows.slice(0, 10);
+      d3.select("#list-head").text(all ? "Le dieci tratte più care" : "Da " + sel);
+      d3.select("#list-sub").text(all ? "Prezzo minimo andata e ritorno" : rows.length + (rows.length === 1 ? " tratta rilevata" : " tratte rilevate") + ", dalla più cara");
+      var W = Math.floor(listHost.getBoundingClientRect().width);
+      var labW = all ? 150 : 110, row = 28, bh = 18;
+      var H = rows.length * row;
+      var x = d3.scaleLinear().domain([0, max.p]).range([0, W - labW - 46]);
+      d3.select(listHost).select("svg").remove();
+      var svg = d3.select(listHost).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", rows.map(function (d) { return d.from + " – " + d.to + " " + eur(d.p); }).join(", "));
+      var g = svg.append("g").attr("transform", "translate(" + labW + ",0)");
+      var gr = g.selectAll("g").data(rows).join("g").attr("transform", function (d, i) { return "translate(0," + i * row + ")"; });
+      gr.append("text").attr("class", "tick-label").attr("x", -labW).attr("y", row / 2).attr("dy", "0.35em")
+        .style("fill", "var(--ink)").text(function (d) { return all ? d.from + " – " + d.to : d.to; });
+      gr.append("path").attr("class", "mark").style("fill", function (d) { return band(d.p).col; })
+        .attr("d", function (d) { return R.barPathH(0, (row - bh) / 2, x(d.p), bh, 2); });
+      gr.append("text").attr("class", "val-label").attr("x", function (d) { return x(d.p) + 6; }).attr("y", row / 2).attr("dy", "0.35em").text(function (d) { return eur(d.p); });
+      gr.append("rect").attr("class", "hit").attr("x", -labW).attr("width", W).attr("height", row)
+        .on("pointerenter pointerdown", function (ev, d) {
+          gr.selectAll(".mark").classed("is-dimmed", function (q) { return q !== d; });
+          var i = rows.indexOf(d);
+          ltip.show(tipRoute(d), Math.min(labW + x(d.p), W - 30), i * row + 4);
+        }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { ltip.hide(); gr.selectAll(".mark").classed("is-dimmed", false); } });
+    }
+
+    // ---- treni ----
+    var thost = document.getElementById("trains");
+    var ttip = R.tooltip(thost);
+    R.dismissOutside(thost, function () { ttip.hide(); });
+    var tmax = d3.max(trains, function (d) { return d.p; });
+    R.responsive(thost, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var labW = narrow ? 150 : 270, row = narrow ? 40 : 30, bh = 18;
+      var H = trains.length * row;
+      var x = d3.scaleLinear().domain([0, Math.max(tmax, max.p)]).range([0, W - labW - 50]);
+      d3.select(thost).select("svg").remove();
+      var svg = d3.select(thost).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Prezzi minimi dei treni a Natale: " + trains.map(function (d) { return d.route + " con " + d.op + " " + eur(d.p); }).join(", "));
+      var g = svg.append("g").attr("transform", "translate(" + labW + ",0)");
+      var gr = g.selectAll("g").data(trains).join("g").attr("transform", function (d, i) { return "translate(0," + i * row + ")"; });
+      var lab = gr.append("text").attr("class", "tick-label").attr("x", -labW).attr("y", narrow ? 13 : row / 2).attr("dy", "0.35em");
+      lab.append("tspan").style("fill", "var(--ink)").text(function (d) { return d.route.replace("-", " – "); });
+      lab.append("tspan").attr("x", narrow ? -labW : null).attr("dy", narrow ? 15 : 0).attr("dx", narrow ? 0 : 6).text(function (d) { return d.op; });
+      var bars = gr.append("path").attr("class", "mark").style("fill", "var(--grey)");
+      R.enter(bars, phase, function (s) { s.attr("d", function () { return R.barPathH(0, (row - bh) / 2, 0, bh, 2); }); },
+        function (s) { s.attrTween("d", function (d) { return function (t) { return R.barPathH(0, (row - bh) / 2, x(d.p) * t, bh, 2); }; }); });
+      var vals = gr.append("text").attr("class", "val-label").attr("x", function (d) { return x(d.p) + 6; }).attr("y", row / 2).attr("dy", "0.35em");
+      vals.each(function (d) { R.countUp(d3.select(this), d.p, eur, phase); });
+      gr.append("rect").attr("class", "hit").attr("x", -labW).attr("width", W).attr("height", row)
+        .on("pointerenter pointerdown", function (ev, d) {
+          bars.classed("is-dimmed", function (q) { return q !== d; });
+          var i = trains.indexOf(d);
+          ttip.show(R.tipHTML({ title: d.route, value: eur(d.p), unit: d.op, note: d.air ? "In aereo, stesse date: " + eur(d.air) : null }),
+            Math.min(labW + x(d.p), W - 30), i * row + 4);
+        }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { ttip.hide(); bars.classed("is-dimmed", false); } });
+    });
+  }).catch(function (e) { R.fail("#map", e); });
+})();
+</script>
+</body>
+</html>

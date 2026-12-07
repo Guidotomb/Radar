@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prezzi dei voli dal 2019 – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<style>
+.r-seg { justify-self: start; display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; margin-top: 14px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 7%, var(--bg)); }
+.r-seg button { font: 500 13px/1 var(--sans); color: var(--ink-2); background: none; border: 0; border-radius: 4px; padding: 8px 14px; cursor: pointer; }
+.r-seg button[aria-pressed="true"] { background: var(--bg); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.r-seg button:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.covid { fill: var(--ink); opacity: .045; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">I voli costano quasi il doppio del 2019</h1>
+    <p class="r-sub">Prezzo dei voli in Italia: indice dei prezzi al consumo armonizzato, base 2015 = 100, dati mensili</p>
+    <div class="r-seg" role="group" aria-label="Mese da evidenziare">
+      <button type="button" data-m="12" aria-pressed="true">Dicembre</button>
+      <button type="button" data-m="8" aria-pressed="false">Agosto</button>
+      <button type="button" data-m="0" aria-pressed="false">Nessuno</button>
+    </div>
+  </header>
+
+  <div class="r-big" id="big" aria-hidden="true">
+    <span class="r-big__num" id="big-num">&nbsp;</span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <figure class="r-chart" id="chart" style="margin-top:20px"></figure>
+  <div class="r-key" id="key"></div>
+
+  <footer class="r-foot">
+    <span>Fonte: Eurostat, indice armonizzato dei prezzi al consumo (Hicp)</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var monthLong = R.timeLocale.format("%B %Y");
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  var SERIES = [
+    { k: "air", name: "Voli", col: "var(--blue)", w: 2.25 }
+  ];
+  var hl = 12;
+
+  R.loadCSV("../data/voli-prezzi.csv").then(function (rows) {
+    var parse = d3.timeParse("%Y-%m");
+    var data = rows.map(function (r) {
+      return { key: r["Mese"], date: parse(r["Mese"]), air: R.num(r["Voli"]) };
+    }).filter(function (d) { return d.date; });
+    var byKey = {}; data.forEach(function (d) { byKey[d.key] = d; });
+    function yearAvg(y, k) { return d3.mean(data.filter(function (d) { return d.date.getFullYear() === y; }), function (d) { return d[k]; }); }
+    var first = data[0], last = data[data.length - 1];
+    var lastFullYear = last.date.getMonth() === 11 ? last.date.getFullYear() : last.date.getFullYear() - 1;
+    var g19 = yearAvg(lastFullYear, "air") / yearAvg(2019, "air") - 1;
+
+    // big number
+    var bigNum = d3.select("#big-num"), bf = function (v) { return "+" + fmt(v, 0) + "%"; };
+    d3.select("#big-label").text("il prezzo medio dei voli nel " + lastFullYear + " rispetto al 2019");
+    if (R.reduced) bigNum.text(bf(g19 * 100));
+    else { bigNum.text(bf(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, g19 * 100, bf, "play"); }); }
+
+    var host = document.getElementById("chart");
+    var tip = R.tooltip(host);
+    var clearActive = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clearActive(); });
+    var redraw;
+
+    d3.selectAll(".r-seg button").on("click", function () {
+      hl = +this.getAttribute("data-m");
+      d3.selectAll(".r-seg button").attr("aria-pressed", function () { return +this.getAttribute("data-m") === hl ? "true" : "false"; });
+      if (redraw) redraw();
+    });
+
+    function keyHTML() {
+      var names = { 12: "dicembre", 8: "agosto" };
+      d3.select("#key").html(hl ? '<span><i class="sw" style="background:var(--red);border-radius:50%"></i>Prezzo dei voli a ' + names[hl] + "</span>" +
+        '<span><i class="sw" style="background:var(--ink);opacity:.12"></i>2020, pandemia</span>' : '<span><i class="sw" style="background:var(--ink);opacity:.12"></i>2020, pandemia</span>');
+    }
+
+    R.responsive(host, function (W, phase) {
+      redraw = function () { draw(W, "static"); };
+      draw(W, phase);
+    });
+
+    function draw(W, phase) {
+      keyHTML();
+      var narrow = R.isNarrow(W);
+      var m = { top: 14, right: narrow ? 44 : 70, bottom: 30, left: 30 };
+      var H = narrow ? 310 : 380;
+      var w = W - m.left - m.right, h = H - m.top - m.bottom;
+      var x = d3.scaleTime().domain([first.date, last.date]).range([0, w]);
+      var y = d3.scaleLinear().domain([50, 350]).range([h, 0]);
+      var yTicks = narrow ? [100, 200, 300] : [50, 100, 150, 200, 250, 300, 350];
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Grafico a linee: dal 2019 al " + lastFullYear + " il prezzo medio dei voli in Italia sale del " + fmt(g19 * 100, 0) +
+          "%. Il massimo è ad agosto 2022.");
+      svg.append("title").text("Prezzo dei voli in Italia, indice 2015 = 100");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+
+      // fascia 2020
+      g.append("rect").attr("class", "covid").attr("x", x(parse("2020-03"))).attr("width", x(parse("2021-01")) - x(parse("2020-03")))
+        .attr("y", 0).attr("height", h);
+
+      g.append("g").attr("class", "grid").selectAll("line").data(yTicks).join("line")
+        .attr("x1", 0).attr("x2", w).attr("y1", function (d) { return Math.round(y(d)) + 0.5; }).attr("y2", function (d) { return Math.round(y(d)) + 0.5; });
+      g.append("g").selectAll("text").data(yTicks).join("text").attr("class", "tick-label")
+        .attr("x", -8).attr("y", function (d) { return y(d); }).attr("dy", "0.35em").attr("text-anchor", "end").text(function (d) { return fmt(d, 0); });
+
+      var years = d3.timeYear.range(first.date, d3.timeMonth.offset(last.date, 1));
+      var xa = g.append("g").attr("transform", "translate(0," + h + ")");
+      xa.append("line").attr("class", "baseline").attr("x1", 0).attr("x2", w);
+      xa.selectAll("line.t").data(years).join("line").attr("class", "t")
+        .attr("x1", function (d) { return Math.round(x(d)) + 0.5; }).attr("x2", function (d) { return Math.round(x(d)) + 0.5; })
+        .attr("y1", 0).attr("y2", 5).style("stroke", "var(--ink)");
+      xa.selectAll("text").data(years).join("text").attr("class", "tick-label").attr("y", 20)
+        .attr("x", function (d) { return x(d); }).attr("text-anchor", "start")
+        .text(function (d) { return narrow ? "’" + String(d.getFullYear()).slice(2) : d.getFullYear(); });
+
+      var paths = {};
+      SERIES.slice().reverse().forEach(function (s) {
+        var line = d3.line().curve(d3.curveMonotoneX).x(function (d) { return x(d.date); }).y(function (d) { return y(d[s.k]); });
+        var p = g.append("path").datum(data).attr("class", "mark").style("fill", "none").style("stroke", s.col)
+          .attr("stroke-width", s.w).attr("stroke-linejoin", "round").attr("d", line);
+        var L = p.node().getTotalLength();
+        R.enter(p, phase, function (q) { q.attr("stroke-dasharray", L + " " + L).attr("stroke-dashoffset", L); }, function (q) { q.attr("stroke-dashoffset", 0); });
+        paths[s.k] = p;
+      });
+
+      // mesi evidenziati
+      var hlData = hl ? data.filter(function (d) { return d.date.getMonth() + 1 === hl; }) : [];
+      var dots = g.append("g").selectAll("circle").data(hlData).join("circle").attr("class", "mark")
+        .attr("cx", function (d) { return x(d.date); }).attr("cy", function (d) { return y(d.air); }).attr("r", narrow ? 3.5 : 4.5)
+        .style("fill", "var(--red)").style("stroke", "var(--bg)").attr("stroke-width", 1.5);
+      R.enter(dots, phase, function (q) { q.style("opacity", 0); }, function (q) { q.style("opacity", 1); }, R.DUR);
+      if (!narrow) {
+        var dl = g.append("g").selectAll("text").data(hlData).join("text").attr("class", "val-label")
+          .attr("x", function (d) { return x(d.date); }).attr("y", function (d) { return y(d.air) - 10; })
+          .attr("text-anchor", "middle").style("fill", "var(--red)").style("paint-order", "stroke").style("stroke", "var(--bg)").style("stroke-width", 3)
+          .text(function (d) { return fmt(d.air, 0); });
+        R.enter(dl, phase, function (q) { q.style("opacity", 0); }, function (q) { q.style("opacity", 1); }, R.DUR);
+      }
+
+      // etichette dirette a fine linea
+      var lab = g.append("g");
+      var ly = SERIES.map(function (s) { return { s: s, y: y(last[s.k]) }; });
+      ly.sort(function (a, b) { return a.y - b.y; });
+      for (var i = 1; i < ly.length; i++) if (ly[i].y - ly[i - 1].y < 16) ly[i].y = ly[i - 1].y + 16;
+      ly.forEach(function (o) {
+        var t = lab.append("text").attr("class", "series-label").attr("x", w + 8).attr("y", o.y).attr("dy", "0.35em").style("fill", o.s.col);
+        t.append("tspan").text(o.s.name);
+      });
+      R.enter(lab, phase, function (q) { q.style("opacity", 0); }, function (q) { q.style("opacity", 1); }, R.DUR * 0.85);
+
+      // annotazione: massimo
+      var peak = d3.greatest(data, function (d) { return d.air; });
+      var an = g.append("g").attr("class", "anno");
+      var px = x(peak.date), py = y(peak.air);
+      var tx = narrow ? px + 10 : px - 14;
+      an.append("circle").attr("cx", px).attr("cy", py).attr("r", 1.75);
+      an.append("path").attr("d", "M" + px + "," + py + "H" + (narrow ? tx - 4 : tx + 4));
+      an.append("text").attr("x", tx).attr("y", py).attr("dy", "0.35em").attr("text-anchor", narrow ? "start" : "end")
+        .text(cap(monthLong(peak.date)) + ", il massimo");
+      var cv = an.append("text").attr("x", x(parse("2020-03")) + 4).attr("y", h - 8).style("fill", "var(--ink-2)").text(narrow ? "Covid" : "Pandemia");
+      R.enter(an, phase, function (q) { q.style("opacity", 0); }, function (q) { q.style("opacity", 1); }, R.DUR * 0.6);
+
+      // crosshair e tooltip
+      var cross = g.append("line").attr("class", "crosshair").attr("y1", 0).attr("y2", h).style("opacity", 0);
+      var focus = g.append("g").style("opacity", 0);
+      var fdots = focus.selectAll("circle").data(SERIES).join("circle").attr("r", 4)
+        .style("fill", function (s) { return s.col; }).style("stroke", "var(--bg)").attr("stroke-width", 1.5);
+      function activate(d) {
+        var cx = x(d.date);
+        cross.attr("x1", cx).attr("x2", cx).style("opacity", 1);
+        focus.style("opacity", 1);
+        fdots.attr("cx", cx).attr("cy", function (s) { return y(d[s.k]); });
+        var prev = byKey[(d.date.getFullYear() - 1) + d.key.slice(4)];
+        var yo = prev ? (d.air / prev.air - 1) * 100 : null;
+        tip.show(R.tipHTML({
+          title: cap(monthLong(d.date)),
+          value: fmt(d.air, 1), unit: "indice voli",
+          note: yo == null ? null : (yo >= 0 ? "+" : "") + fmt(yo, 1) + "% sullo stesso mese dell'anno prima"
+        }), cx + m.left, y(d.air) + m.top);
+      }
+      clearActive = function () { cross.style("opacity", 0); focus.style("opacity", 0); };
+      g.append("rect").attr("class", "hit").attr("x", -6).attr("y", -m.top).attr("width", w + 12).attr("height", h + m.top)
+        .on("pointermove pointerdown", function (ev) {
+          var mx = d3.pointer(ev, g.node())[0];
+          activate(d3.least(data, function (d) { return Math.abs(x(d.date) - mx); }));
+        })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clearActive(); } });
+      R.scheduleHeight();
+    }
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>
