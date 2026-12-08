@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Il calendario delle due Europe – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+.r-toggle { display: flex; flex-wrap: wrap; gap: 6px; margin: 22px 0 0; }
+.r-toggle button {
+  font: 600 13px/1 var(--sans); color: var(--ink); background: transparent;
+  border: 1px solid var(--rule); border-radius: 999px; padding: 8px 13px; cursor: pointer;
+}
+.r-toggle button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.r-toggle button:focus-visible, #tl:focus-visible, .nav button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+#tl { outline: none; }
+.ev { cursor: pointer; }
+.ev circle, .ev rect { transition: r 180ms ease, opacity 180ms ease; }
+.ev--off { opacity: 0.18; pointer-events: none; }
+.yr { font-size: 12px; font-weight: 600; fill: var(--ink-2); }
+.today-lab { font-size: 11px; font-weight: 700; fill: var(--ink); text-transform: uppercase; letter-spacing: 0.04em; }
+.panel { margin: 6px 0 0; border-top: 1px solid var(--rule); padding: 14px 0 0; min-height: 150px; }
+.panel__top { display: flex; align-items: center; gap: 10px; }
+.panel__when { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.panel__when.is-hot { color: var(--red); }
+.panel__where { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-2); }
+.panel__rel { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.panel__t { font-family: var(--serif); font-size: 24px; line-height: 1.15; font-weight: 700; margin: 8px 0 6px; color: var(--title); }
+.panel__x { font-size: 14px; line-height: 1.5; color: var(--ink); margin: 0; max-width: 600px; }
+.nav { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.nav button { font: 600 15px/1 var(--sans); width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--rule); background: transparent; color: var(--ink); cursor: pointer; }
+.nav button:disabled { opacity: 0.3; cursor: default; }
+.panel__body { transition: opacity 200ms ease; }
+.panel__body.is-fading { opacity: 0; }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Il calendario che deciderà tra le due Europe</h1>
+    <p class="r-sub">Le tappe che possono cambiare gli equilibri nell'Unione, dal voto in Ungheria alle europee del 2029. Tocca un punto o usa le frecce</p>
+  </header>
+
+  <div class="r-toggle" role="group" aria-label="Filtra le tappe">
+    <button type="button" data-k="tutte" aria-pressed="true">Tutte le tappe</button>
+    <button type="button" data-k="elezioni" aria-pressed="false">Elezioni</button>
+    <button type="button" data-k="bilancio" aria-pressed="false">Bilancio Ue</button>
+  </div>
+
+  <figure class="r-chart" id="tl" tabindex="0" aria-label="Linea del tempo: usa le frecce sinistra e destra per scorrere le tappe" style="margin-top:18px"></figure>
+  <div class="panel" aria-live="polite">
+    <div class="panel__body" id="panel"></div>
+    <div class="nav">
+      <button type="button" id="prev" aria-label="Tappa precedente">‹</button>
+      <button type="button" id="next" aria-label="Tappa successiva">›</button>
+      <span id="count"></span>
+    </div>
+  </div>
+
+  <footer class="r-foot">
+    <span>Fonte: Consiglio europeo, governo francese, cronache di stampa</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar;
+  var OGGI = new Date(2026, 11, 8);   // data di aggiornamento della dataviz
+  var DAY = 864e5;
+  function parse(s) { if (!s) return null; var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function rel(d) {
+    var start = d.d, end = d.fine || d.d;
+    if (end < OGGI) {
+      var ago = Math.round((OGGI - end) / DAY);
+      return ago < 60 ? ago + (ago === 1 ? " giorno fa" : " giorni fa") : "circa " + Math.round(ago / 30.4) + " mesi fa";
+    }
+    if (start <= OGGI) return "in corso";
+    var n = Math.round((start - OGGI) / DAY);
+    var s = n < 60 ? "tra " + n + (n === 1 ? " giorno" : " giorni") : "tra circa " + Math.round(n / 30.4) + " mesi";
+    return d.fine ? s.replace("tra ", "a partire da ") : s;
+  }
+
+  R.loadCSV("../data/ue-calendario.csv").then(function (rows) {
+    var E = rows.map(function (r, i) {
+      return { i: i, d: parse(r.data), fine: parse(r.fine), quando: r.quando, luogo: r.luogo, titolo: r.titolo, testo: r.testo, hot: r.evidenza === "1", tipo: r.tipo };
+    }).sort(function (a, b) { return a.d - b.d; });
+    var filter = "tutte";
+    var visible = function () { return E.filter(function (e) { return filter === "tutte" || e.tipo === filter; }); };
+    var cur = E.find(function (e) { return e.d >= OGGI; });
+
+    var host = document.getElementById("tl");
+    var api = {};
+
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var r = narrow ? 7 : 8;
+      // tappe equidistanti lungo la linea: l'ordine conta più della distanza
+      var x = d3.scalePoint().domain(E.map(function (e) { return e.i; })).range([r + 6, W - r - 6]);
+      var lineY = 46, H = lineY + 44;
+      var firstFut = E.findIndex(function (e) { return e.d >= OGGI; });
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).append("svg").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Linea del tempo con " + E.length + " tappe tra aprile 2026 e il 2029. La prossima è " + E[firstFut].titolo + ", " + E[firstFut].quando + ".");
+      var g = svg.append("g");
+      // linea: grigia fino a oggi, piena dopo
+      var tx = (x(E[firstFut - 1].i) + x(E[firstFut].i)) / 2;
+      g.append("line").attr("x1", x(E[0].i)).attr("x2", tx).attr("y1", lineY).attr("y2", lineY).style("stroke", "var(--grey-4)").style("stroke-width", 2);
+      g.append("line").attr("x1", tx).attr("x2", x(E[E.length - 1].i)).attr("y1", lineY).attr("y2", lineY).style("stroke", "var(--ink)").style("stroke-width", 2);
+      g.append("line").attr("x1", tx).attr("x2", tx).attr("y1", lineY - 16).attr("y2", lineY + 16).style("stroke", "var(--ink)").style("stroke-dasharray", "2 2");
+      g.append("text").attr("class", "today-lab").attr("x", tx).attr("y", lineY - 21).attr("text-anchor", "middle").text("Oggi");
+
+      // anni sotto la linea
+      var years = d3.groups(E, function (e) { return e.d.getFullYear(); });
+      var yg = g.append("g").selectAll("g").data(years).join("g");
+      yg.append("path").style("stroke", "var(--grey-4)").style("fill", "none")
+        .attr("d", function (d) { var a = x(d[1][0].i) - r, b = x(d[1][d[1].length - 1].i) + r; return "M" + a + "," + (lineY + 18) + "v4H" + b + "v-4"; });
+      yg.append("text").attr("class", "yr").attr("text-anchor", "middle").attr("y", lineY + 36)
+        .attr("x", function (d) { return (x(d[1][0].i) + x(d[1][d[1].length - 1].i)) / 2; }).text(function (d) { return d[0]; });
+
+      var lab = g.append("text").attr("class", "today-lab").style("fill", "var(--ink)").attr("text-anchor", "middle").style("text-transform", "none").style("letter-spacing", "0");
+      var ev = g.append("g").selectAll("g").data(E).join("g").attr("class", "ev")
+        .attr("transform", function (e) { return "translate(" + x(e.i) + "," + lineY + ")"; });
+      ev.append("circle").attr("class", "mk").attr("r", r);
+      ev.filter(function (e) { return e.fine; }).append("circle").attr("class", "mk2").attr("r", r + 4)
+        .style("fill", "none").style("stroke-dasharray", "2 2").style("stroke-width", 1);
+      ev.append("circle").attr("class", "hit").attr("r", Math.max(r + 8, Math.min(22, x.step() / 2)));
+
+      api.style = function () {
+        var vis = visible();
+        ev.classed("ev--off", function (e) { return vis.indexOf(e) < 0; });
+        var past = function (e) { return e.d < OGGI && !(e.fine && e.fine >= OGGI); };
+        ev.select(".mk")
+          .attr("r", function (e) { return e === cur ? r + 2 : r; })
+          .style("fill", function (e) {
+            if (e.hot) return "var(--red)";
+            if (e === cur) return "var(--ink)";
+            return past(e) ? "var(--grey-3)" : "var(--bg)";
+          })
+          .style("stroke", function (e) { return e.hot ? "var(--red)" : (past(e) ? "var(--grey-3)" : "var(--ink)"); })
+          .style("stroke-width", 2);
+        ev.select(".mk2").style("stroke", function (e) { return e === cur ? "var(--ink)" : "var(--grey-3)"; });
+        var cx = x(cur.i), half = narrow ? 50 : 70;
+        lab.attr("x", Math.max(half, Math.min(W - half, cx))).attr("y", lineY + (cur === E[firstFut] || cur === E[firstFut - 1] ? -36 : -18))
+          .text(cur.luogo).style("fill", cur.hot ? "var(--red)" : "var(--ink)");
+      };
+      api.style();
+      if (phase === "pre") ev.style("opacity", 0);
+      else if (phase === "play") ev.style("opacity", 0).transition().delay(function (e, i) { return i * 70; }).duration(300).style("opacity", 1);
+
+      ev.on("pointerenter pointerdown", function (ev_, e) { select(e); });
+    });
+
+    // ---------- pannello ----------
+    var panel = d3.select("#panel");
+    function render() {
+      var vis = visible(), k = vis.indexOf(cur);
+      panel.html('<div class="panel__top"><span class="panel__when' + (cur.hot ? " is-hot" : "") + '">' + cur.quando + '</span>' +
+        '<span class="panel__where">' + cur.luogo + '</span><span class="panel__rel">' + rel(cur) + "</span></div>" +
+        '<p class="panel__t">' + cur.titolo + '</p><p class="panel__x">' + cur.testo + "</p>");
+      d3.select("#count").text((k + 1) + " di " + vis.length);
+      d3.select("#prev").property("disabled", k <= 0);
+      d3.select("#next").property("disabled", k >= vis.length - 1);
+      if (api.style) api.style();
+      R.scheduleHeight();
+    }
+    function select(e) {
+      if (e === cur) return;
+      cur = e;
+      var b = document.getElementById("panel");
+      if (R.reduced) { render(); return; }
+      b.classList.add("is-fading");
+      setTimeout(function () { render(); b.classList.remove("is-fading"); }, 160);
+    }
+    function step(dir) {
+      var vis = visible(), k = vis.indexOf(cur) + dir;
+      if (k >= 0 && k < vis.length) select(vis[k]);
+    }
+    d3.select("#prev").on("click", function () { step(-1); });
+    d3.select("#next").on("click", function () { step(1); });
+    host.addEventListener("keydown", function (ev) {
+      if (ev.key === "ArrowRight") { step(1); ev.preventDefault(); }
+      if (ev.key === "ArrowLeft") { step(-1); ev.preventDefault(); }
+    });
+    d3.selectAll(".r-toggle button").on("click", function () {
+      filter = this.getAttribute("data-k");
+      d3.selectAll(".r-toggle button").attr("aria-pressed", function () { return this.getAttribute("data-k") === filter ? "true" : "false"; });
+      var vis = visible();
+      if (vis.indexOf(cur) < 0) cur = vis.find(function (e) { return e.d >= OGGI; }) || vis[vis.length - 1];
+      render();
+    });
+    render();
+  }).catch(function (e) { R.fail("#tl", e); });
+})();
+</script>
+</body>
+</html>

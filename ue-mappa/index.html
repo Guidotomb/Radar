@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chi governa l'Europa e l'asse di Le Pen – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script src="../assets/radar.js"></script>
+<style>
+.r-toggle { display: flex; flex-wrap: wrap; gap: 6px; margin: 22px 0 0; }
+.r-toggle button {
+  font: 600 13px/1 var(--sans); color: var(--ink); background: transparent;
+  border: 1px solid var(--rule); border-radius: 999px; padding: 8px 13px; cursor: pointer;
+}
+.r-toggle button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.r-toggle button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.land { stroke: var(--bg); stroke-width: 0.6; stroke-linejoin: round; }
+.land--out { fill: var(--grey-5); opacity: 0.45; }
+.land--eu { cursor: pointer; transition: opacity 180ms ease; }
+.small-state { stroke: var(--bg); stroke-width: 1; cursor: pointer; }
+.map-lab { font-size: 12px; font-weight: 600; fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+.map-lab--sub { font-weight: 500; fill: var(--ink-2); }
+.bar-lab { font-size: 12px; fill: var(--ink-2); }
+.bar-lab .b { font-weight: 600; fill: var(--ink); }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Chi governa l'Europa e l'asse che sogna Le Pen</h1>
+    <p class="r-sub" id="sub">Famiglia politica europea di chi rappresenta ogni Paese al Consiglio europeo, dicembre 2026</p>
+  </header>
+
+  <div class="r-toggle" role="group" aria-label="Scegli la mappa">
+    <button type="button" data-k="oggi" aria-pressed="true">Chi governa oggi</button>
+    <button type="button" data-k="asse" aria-pressed="false">L'asse di Le Pen</button>
+  </div>
+
+  <div class="r-big" id="big" aria-hidden="true">
+    <span class="r-big__num" id="big-num">&nbsp;</span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <figure class="r-chart" id="map" style="margin-top:12px"></figure>
+  <div class="r-key" id="key"></div>
+  <figure class="r-chart" id="bar" style="margin-top:20px">
+    <p class="r-chart__head" id="bar-head"></p>
+  </figure>
+  <p class="r-note" id="note"></p>
+
+  <footer class="r-foot">
+    <span>Fonte: Consiglio europeo, Eurostat (popolazione al 1° gennaio 2025)</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var FAM = [
+    { k: "ppe", lab: "Ppe", c: "var(--blue-1)" },
+    { k: "sd", lab: "S&D", c: "var(--blue-2)" },
+    { k: "renew", lab: "Renew", c: "var(--blue-5)" },
+    { k: "ecr", lab: "Ecr", c: "var(--red-5)" },
+    { k: "pfe", lab: "Patrioti", c: "var(--red-3)" },
+    { k: "na", lab: "Fuori dalle famiglie europee", c: "var(--grey-3)" }
+  ];
+  var FC = {}; FAM.forEach(function (f) { FC[f.k] = f; });
+  var SOGLIA = 0.35;
+  var mode = "oggi";
+  var SMALL = { "470": [14.44, 35.9], "442": [6.13, 49.78] };   // Malta e Lussemburgo: pallino cliccabile
+
+  Promise.all([R.loadCSV("../data/ue-paesi.csv"), fetch("../data/ue-europa.json").then(function (r) { return r.json(); })]).then(function (res) {
+    var P = {}, TOTPOP = 0;
+    res[0].forEach(function (r) {
+      var d = { iso: r.iso, paese: r.paese, leader: r.leader, ruolo: r.ruolo, partito: r.partito, fam: r.famiglia,
+        pop: R.num(r.popolazione), asse: r.asse === "1", voto: r.prossimo_voto, nota: r.nota };
+      P[r.iso] = d; TOTPOP += d.pop;
+    });
+    var list = Object.keys(P).map(function (k) { return P[k]; });
+    var asse = list.filter(function (d) { return d.asse; }).sort(function (a, b) { return b.pop - a.pop; });
+    var asseShare = d3.sum(asse, function (d) { return d.pop; }) / TOTPOP;
+    var famShare = FAM.map(function (f) {
+      return { f: f, v: d3.sum(list.filter(function (d) { return d.fam === f.k; }), function (d) { return d.pop; }) / TOTPOP };
+    });
+
+    var world = topojson.feature(res[1], res[1].objects.countries).features;
+    var box = { type: "Feature", geometry: { type: "Polygon", coordinates: [[[-10.5, 34.5], [-10.5, 70.5], [33.5, 70.5], [33.5, 34.5], [-10.5, 34.5]]] } };
+
+    var host = document.getElementById("map");
+    var tip = R.tooltip(host);
+    var clear = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+    var api = {};
+
+    function fill(d) {
+      if (!d) return null;
+      if (mode === "asse") return d.asse ? "var(--red-3)" : "var(--grey-5)";
+      return FC[d.fam].c;
+    }
+    function tipFor(d) {
+      var rows = [[d.ruolo, d.leader], ["Partito", d.partito], ["Famiglia europea", FC[d.fam].lab], ["Popolazione", R.pct(d.pop / TOTPOP) + " dell'Ue"]];
+      if (d.voto) rows.push(["Prossimo voto", d.voto]);
+      return R.tipHTML({ title: d.paese, rows: rows, note: d.nota || null });
+    }
+
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var H = Math.round(W * (narrow ? 1.12 : 0.86));
+      var proj = d3.geoAzimuthalEqualArea().rotate([-12, -53]).fitExtent([[0, 0], [W, H]], box);
+      var path = d3.geoPath(proj);
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img");
+      svg.append("defs").append("clipPath").attr("id", "clipm").append("rect").attr("width", W).attr("height", H);
+      var g = svg.append("g").attr("clip-path", "url(#clipm)");
+
+      g.selectAll("path.land--out").data(world.filter(function (f) { return !P[f.id]; })).join("path")
+        .attr("class", "land land--out").attr("d", path);
+      var eu = g.selectAll("path.land--eu").data(world.filter(function (f) { return P[f.id]; })).join("path")
+        .attr("class", "land land--eu mark").attr("d", path);
+      var smalls = g.selectAll("circle.small-state").data(Object.keys(SMALL)).join("circle").attr("class", "small-state mark")
+        .attr("cx", function (k) { return proj(SMALL[k])[0]; }).attr("cy", function (k) { return proj(SMALL[k])[1]; })
+        .attr("r", narrow ? 4 : 5);
+      var labs = g.append("g");
+
+      api.paint = function (ph) {
+        var t = function (sel) { return ph === "switch" ? sel.transition().duration(R.DUR * 0.8).ease(R.EASE) : sel; };
+        if (ph === "pre") { eu.style("fill", "var(--grey-5)"); smalls.style("fill", "var(--grey-5)"); }
+        else {
+          t(eu).style("fill", function (f) { return fill(P[f.id]); });
+          t(smalls).style("fill", function (k) { return fill(P[k]); });
+        }
+        // etichette: nella mappa dell'asse, i quattro Paesi con la loro quota di popolazione
+        var L = labs.selectAll("g").data(mode === "asse" && ph !== "pre" ? asse : []).join(function (en) {
+          var gg = en.append("g");
+          gg.append("text").attr("class", "map-lab").attr("text-anchor", "middle");
+          gg.append("text").attr("class", "map-lab map-lab--sub").attr("text-anchor", "middle").attr("dy", 14);
+          return gg;
+        });
+        var C = { "250": [2.4, 46.6], "380": [12.6, 42.8], "724": [-3.6, 40.2], "616": [19.3, 52.1] };
+        L.attr("transform", function (d) { var p = proj(C[d.iso]); return "translate(" + p[0] + "," + p[1] + ")"; });
+        L.select("text.map-lab:not(.map-lab--sub)").text(function (d) { return d.paese; });
+        L.select("text.map-lab--sub").text(function (d) { return R.pct(d.pop / TOTPOP); });
+        svg.attr("aria-label", mode === "asse"
+          ? "Mappa: Francia, Italia, Spagna e Polonia insieme hanno il " + R.pct(asseShare) + " della popolazione dell'Unione, oltre la soglia del 35% per una minoranza di blocco nel Consiglio dell'Ue."
+          : "Mappa: famiglia politica europea dei leader dei 27 Paesi. Il Ppe guida " + list.filter(function (d) { return d.fam === "ppe"; }).length + " Paesi.");
+      };
+      api.paint(phase === "play" ? "switch" : phase);
+
+      clear = function () { eu.classed("is-dimmed", false); smalls.classed("is-dimmed", false); };
+      function on(ev, d, el) {
+        eu.classed("is-dimmed", function (f) { return P[f.id] !== d; });
+        smalls.classed("is-dimmed", function (k) { return P[k] !== d; });
+        var b = host.getBoundingClientRect();
+        tip.show(tipFor(d), ev.clientX - b.left, ev.clientY - b.top);
+      }
+      eu.on("pointermove pointerdown", function (ev, f) { on(ev, P[f.id]); })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+      smalls.on("pointerenter pointerdown", function (ev, k) { on(ev, P[k]); })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+    });
+
+    // ---------- barra della popolazione ----------
+    var host2 = document.getElementById("bar");
+    var tip2 = R.tooltip(host2);
+    R.dismissOutside(host2, function () { tip2.hide(); });
+    R.responsive(host2, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var top = 20, bh = 24, H = top + bh + (narrow ? 40 : 26);
+      var x = d3.scaleLinear().domain([0, 1]).range([0, W]);
+      d3.select(host2).select("svg").remove();
+      var svg = d3.select(host2).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img");
+      var g = svg.append("g");
+      api.bar = function (ph) {
+        g.selectAll("*").remove();
+        var data, acc = 0;
+        if (mode === "asse") {
+          data = asse.map(function (d) { var o = { lab: d.paese, v: d.pop / TOTPOP, c: "var(--red-3)", x0: acc }; acc += o.v; return o; });
+          data.push({ lab: "Altri 23 Paesi", v: 1 - acc, c: "var(--grey-5)", x0: acc });
+          d3.select("#bar-head").text("Quota della popolazione dell'Ue");
+        } else {
+          data = famShare.map(function (s) { var o = { lab: s.f.lab, v: s.v, c: s.f.c, x0: acc }; acc += o.v; return o; });
+          d3.select("#bar-head").text("Quota della popolazione dell'Ue, per famiglia politica di chi governa");
+        }
+        var rects = g.selectAll("rect").data(data).join("rect").attr("class", "mark").attr("y", top).attr("height", bh)
+          .style("fill", function (d) { return d.c; })
+          .on("pointerenter pointerdown", function (ev, d) { tip2.show(R.tipHTML({ title: d.lab, value: R.pct(d.v), unit: "della popolazione Ue" }), x(d.x0 + d.v / 2), top); })
+          .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") tip2.hide(); });
+        var fin = function (s) { s.attr("x", function (d) { return x(d.x0) + (d.x0 ? 1 : 0); }).attr("width", function (d) { return Math.max(0, x(d.v) - (d.x0 ? 1 : 0)); }); };
+        if (ph === "pre") rects.attr("x", 0).attr("width", 0);
+        else if (ph === "static") fin(rects);
+        else { rects.attr("x", 0).attr("width", 0); fin(rects.transition().duration(R.DUR).ease(R.EASE)); }
+        if (mode === "asse") {
+          g.append("line").attr("x1", x(SOGLIA)).attr("x2", x(SOGLIA)).attr("y1", top - 5).attr("y2", top + bh + 5).style("stroke", "var(--ink)").style("stroke-width", 1.25);
+          g.append("text").attr("class", "bar-lab").attr("x", x(SOGLIA)).attr("y", top - 8).attr("text-anchor", "middle").text("35% = soglia di blocco");
+          g.append("text").attr("class", "bar-lab").attr("x", 0).attr("y", top + bh + 16)
+            .html('<tspan class="b">' + R.pct(asseShare) + "</tspan> Francia, Italia, Spagna e Polonia");
+        } else {
+          var lab = g.append("text").attr("class", "bar-lab").attr("y", top + bh + 16);
+          var sh = famShare.filter(function (s) { return s.v >= 0.09; });
+          if (narrow) {
+            lab.attr("x", 0).html(sh.slice(0, 3).map(function (s) { return '<tspan class="b">' + R.pct(s.v, 0) + "</tspan> " + s.f.lab; }).join(" · "));
+            g.append("text").attr("class", "bar-lab").attr("y", top + bh + 32).attr("x", 0)
+              .html(sh.slice(3).map(function (s) { return '<tspan class="b">' + R.pct(s.v, 0) + "</tspan> " + s.f.lab; }).join(" · "));
+          } else {
+            lab.attr("x", 0).html(sh.map(function (s) { return '<tspan class="b">' + R.pct(s.v, 0) + "</tspan> " + s.f.lab; }).join("  ·  "));
+          }
+        }
+        svg.attr("aria-label", "Barra: " + data.map(function (d) { return d.lab + " " + R.pct(d.v); }).join(", "));
+      };
+      api.bar(phase);
+    });
+
+    // ---------- testi che cambiano con la mappa ----------
+    var bigNum = d3.select("#big-num");
+    function texts(ph) {
+      var pct1 = function (v) { return R.fmt(v, 1) + "%"; };
+      if (mode === "asse") {
+        d3.select("#sub").text("Le Pen immagina una minoranza di blocco nel Consiglio dell'Ue con Francia, Italia, Spagna e Polonia: servono almeno quattro Paesi con oltre il 35% della popolazione");
+        d3.select("#big-label").text("della popolazione dell'Ue vive nei quattro Paesi dell'asse, oltre la soglia del 35% per bloccare le decisioni prese a maggioranza qualificata");
+        d3.select("#key").html('<span><i class="sw" style="background:var(--red-3)"></i>I quattro Paesi dell\'asse</span><span><i class="sw" style="background:var(--grey-5)"></i>Altri Paesi Ue</span>');
+        d3.select("#note").html("Dei quattro Paesi, oggi solo l'Italia è guidata da un partito della destra sovranista. In Francia le presidenziali sono ad aprile 2027, in Polonia si vota entro l'11 novembre 2027, in Spagna il Pp ha vinto le elezioni del 29 novembre e governerà con il sostegno di Vox. Per il bilancio Ue e la modifica dei trattati serve l'unanimità: basta il veto di un solo governo.");
+        countTo(asseShare * 100, pct1, ph);
+      } else {
+        d3.select("#sub").text("Famiglia politica europea di chi rappresenta ogni Paese al Consiglio europeo, dicembre 2026");
+        var nPpe = list.filter(function (d) { return d.fam === "ppe"; }).length;
+        d3.select("#big-label").text("i Paesi guidati da un leader del Ppe: è la famiglia che governa più europei");
+        d3.select("#key").html(FAM.map(function (f) { return '<span><i class="sw" style="background:' + f.c + '"></i>' + f.lab + "</span>"; }).join(""));
+        d3.select("#note").html("La Spagna è guidata da Pedro Sánchez fino all'investitura di Alberto Núñez Feijóo (Pp). L'Ungheria è passata al Ppe dopo la sconfitta di Orbán ad aprile 2026. Per Francia, Lituania e Romania siede al Consiglio europeo il presidente della Repubblica.");
+        countTo(nPpe, function (v) { return R.fmt(v, 0); }, ph);
+      }
+    }
+    var lastV = 0;
+    function countTo(v, f, ph) {
+      if (ph === "pre") { bigNum.text(f(0)); return; }
+      if (ph === "static" || !R.DUR) { bigNum.text(f(v)); lastV = v; return; }
+      var from = ph === "play" ? 0 : lastV;
+      bigNum.transition().duration(R.DUR).tween("text", function () { var n = this, i = d3.interpolateNumber(from, v); return function (t) { n.textContent = f(i(t)); }; });
+      lastV = v;
+    }
+    if (R.reduced) texts("static");
+    else { texts("pre"); R.onFirstView(document.getElementById("big"), function () { texts("play"); }); }
+
+    d3.selectAll(".r-toggle button").on("click", function () {
+      var k = this.getAttribute("data-k");
+      if (k === mode) return;
+      mode = k;
+      d3.selectAll(".r-toggle button").attr("aria-pressed", function () { return this.getAttribute("data-k") === k ? "true" : "false"; });
+      tip.hide(); clear();
+      lastV = 0;
+      api.paint("switch"); api.bar("play"); texts("switch");
+      R.scheduleHeight();
+    });
+  }).catch(function (e) { R.fail("#map", e); });
+})();
+</script>
+</body>
+</html>

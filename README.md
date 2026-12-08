@@ -8,6 +8,10 @@ Indice con anteprime e snippet: https://guidotomb.github.io/Radar/
 
 | Dataviz | URL | Dati | Fonte | Note |
 |---|---|---|---|---|
+| Se si votasse oggi, la maggioranza Ursula non ci sarebbe più | https://guidotomb.github.io/Radar/ue-emiciclo/ | `data/ue-gruppi.csv` | Parlamento europeo; Politico, Poll of Polls (proiezione del 3 dicembre 2026) | Tre viste: europee 2024, composizione di dicembre 2026, proiezione Politico del 3 dicembre 2026 (somma 719 per arrotondamento; «Altri» = 26 nuovi partiti, 8 tra S&D e Verdi, 7 tra Ppe e Renew). Campi: Europa di Draghi = Ppe, S&D, Renew, Verdi; Europa delle nazioni = Patrioti, Esn; in mezzo = Ecr, Sinistra. Composizione «oggi» da ricontrollare sul sito del Parlamento europeo prima di ogni ripubblicazione. |
+| Due idee di Europa, gruppo per gruppo | https://guidotomb.github.io/Radar/ue-gruppi/ | `data/ue-gruppi.csv, data/ue-posizioni.csv` | Parlamento europeo; Politico, Poll of Polls; posizioni: elaborazione su programmi e voti dei gruppi | Posizioni prevalenti (Sì / No / Diviso) su debito comune, difesa, voto a maggioranza, Green Deal, Ucraina: valutazione Radar, con nota per ogni voce. Esclusi i non iscritti. |
+| Chi governa l'Europa e l'asse che sogna Le Pen | https://guidotomb.github.io/Radar/ue-mappa/ | `data/ue-paesi.csv, data/ue-europa.json` | Consiglio europeo, Eurostat (popolazione al 1° gennaio 2025) | Famiglia europea di chi rappresenta ogni Paese al Consiglio europeo (dicembre 2026). Spagna: Sánchez in carica fino all'investitura di Feijóo (non prima del 23 dicembre). Asse Francia-Italia-Spagna-Polonia = 47,3% della popolazione Ue, calcolato dal CSV. Confini Natural Earth (world-atlas). |
+| Il calendario che deciderà tra le due Europe | https://guidotomb.github.io/Radar/ue-calendario/ | `data/ue-calendario.csv` | Consiglio europeo, governo francese, cronache di stampa | Tappe equidistanti (non in scala temporale). «Oggi» fissato all'8 dicembre 2026 nel codice: aggiornare se si ripubblica. Date incerte (politiche in Italia e Polonia) con cerchio tratteggiato. |
 | I voli costano quasi il doppio del 2019 | https://guidotomb.github.io/Radar/voli-prezzi/ | `data/voli-prezzi.csv` | Eurostat, indice armonizzato dei prezzi al consumo (Hicp) | Indice del trasporto aereo passeggeri (2015 = 100), gennaio 2019 - ottobre 2026. +86% = media 2025 su media 2019, calcolato dal CSV. Pulsanti per evidenziare dicembre o agosto. 2020 segnalato come anno della pandemia. |
 | Per tornare al Sud a Natale in aereo si spende fino a 561 euro | https://guidotomb.github.io/Radar/voli-mappa/ | `data/voli-tratte.csv, data/voli-citta.csv, data/voli-treni.csv, data/voli-confini.geojson` | Assoutenti, rilevazione su Skyscanner e sui siti di Trenitalia e Italo del 2 dicembre 2026; confini Natural Earth | Prezzo minimo andata e ritorno 23 dicembre - 6 gennaio: 33 tratte aeree da 9 città e 6 tariffe ferroviarie. Natale 2025 (tooltip) da Assoutenti, rilevazioni di fine novembre e inizio dicembre 2025, solo per 6 tratte. Coordinate indicative. |
 | A Natale i voli in Italia costano più del doppio che a gennaio | https://guidotomb.github.io/Radar/voli-natale-gennaio/ | `data/voli-natale-gennaio.csv` | Altroconsumo, rilevazioni di novembre 2025 e novembre 2026 su Skyscanner | Media delle cinque offerte più economiche andata e ritorno da Milano e Roma, 24 tratte (16 italiane). Natale 2026: 19 dicembre - 2 gennaio, gennaio: 9-23 gennaio 2027. Natale 2025: 20 dicembre - 2 gennaio, gennaio: 10-22 gennaio 2026. Titolo e percentuali calcolati dal CSV; differenze arrotondate (Altroconsumo tronca: 691% su Milano-Catania). |
@@ -41,6 +45,42 @@ Ogni pagina legge il proprio CSV da `data/` (separatore `;`, virgola decimale, U
 ## Snippet per il CMS
 
 Lo script va incollato inline (mai richiamato da un file esterno). Se in un articolo ci sono più dataviz, può restare in ognuna: si attiva una volta sola.
+
+### Se si votasse oggi, la maggioranza Ursula non ci sarebbe più
+
+```html
+<iframe src="https://guidotomb.github.io/Radar/ue-emiciclo/" width="100%" height="987" frameborder="0" scrolling="no" title="Se si votasse oggi, la maggioranza Ursula non ci sarebbe più"></iframe>
+<script>
+(function(){if(window.__radarQNv2)return;window.__radarQNv2=1;var O="https://guidotomb.github.io";var MQ=window.matchMedia("(prefers-color-scheme:dark)");function frames(){return Array.prototype.filter.call(document.getElementsByTagName("iframe"),function(f){return(f.getAttribute("src")||"").indexOf(O+"/")===0;});}function theme(){var t=document.documentElement.getAttribute("data-theme");return t==="dark"||t==="light"?t:(MQ.matches?"dark":"light");}function bgOf(el){for(;el&&el.nodeType===1;el=el.parentElement){var c=getComputedStyle(el).backgroundColor;if(c&&c !=="transparent"&&!/rgba\([^)]*,\s*0\)$/.test(c))return c;}return null;}function send(f){try{f.contentWindow.postMessage({sentinel:"radar-qn",type:"theme",theme:theme(),bg:bgOf(f.parentElement)},O);}catch(e){}}function sendAll(){frames().forEach(send);}window.addEventListener("message",function(e){if(e.origin !==O)return;var d=e.data;if(!d||d.sentinel !=="radar-qn"||d.type !=="height")return;frames().forEach(function(f){if(f.contentWindow !==e.source)return;var h=Math.ceil(+d.height);if(h > 0&&20000 > h)f.style.height=h+"px";send(f);});});new MutationObserver(function(){sendAll();setTimeout(sendAll,400);}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});if(MQ.addEventListener)MQ.addEventListener("change",sendAll);})();
+</script>
+```
+
+### Due idee di Europa, gruppo per gruppo
+
+```html
+<iframe src="https://guidotomb.github.io/Radar/ue-gruppi/" width="100%" height="1497" frameborder="0" scrolling="no" title="Due idee di Europa, gruppo per gruppo"></iframe>
+<script>
+(function(){if(window.__radarQNv2)return;window.__radarQNv2=1;var O="https://guidotomb.github.io";var MQ=window.matchMedia("(prefers-color-scheme:dark)");function frames(){return Array.prototype.filter.call(document.getElementsByTagName("iframe"),function(f){return(f.getAttribute("src")||"").indexOf(O+"/")===0;});}function theme(){var t=document.documentElement.getAttribute("data-theme");return t==="dark"||t==="light"?t:(MQ.matches?"dark":"light");}function bgOf(el){for(;el&&el.nodeType===1;el=el.parentElement){var c=getComputedStyle(el).backgroundColor;if(c&&c !=="transparent"&&!/rgba\([^)]*,\s*0\)$/.test(c))return c;}return null;}function send(f){try{f.contentWindow.postMessage({sentinel:"radar-qn",type:"theme",theme:theme(),bg:bgOf(f.parentElement)},O);}catch(e){}}function sendAll(){frames().forEach(send);}window.addEventListener("message",function(e){if(e.origin !==O)return;var d=e.data;if(!d||d.sentinel !=="radar-qn"||d.type !=="height")return;frames().forEach(function(f){if(f.contentWindow !==e.source)return;var h=Math.ceil(+d.height);if(h > 0&&20000 > h)f.style.height=h+"px";send(f);});});new MutationObserver(function(){sendAll();setTimeout(sendAll,400);}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});if(MQ.addEventListener)MQ.addEventListener("change",sendAll);})();
+</script>
+```
+
+### Chi governa l'Europa e l'asse che sogna Le Pen
+
+```html
+<iframe src="https://guidotomb.github.io/Radar/ue-mappa/" width="100%" height="1093" frameborder="0" scrolling="no" title="Chi governa l'Europa e l'asse che sogna Le Pen"></iframe>
+<script>
+(function(){if(window.__radarQNv2)return;window.__radarQNv2=1;var O="https://guidotomb.github.io";var MQ=window.matchMedia("(prefers-color-scheme:dark)");function frames(){return Array.prototype.filter.call(document.getElementsByTagName("iframe"),function(f){return(f.getAttribute("src")||"").indexOf(O+"/")===0;});}function theme(){var t=document.documentElement.getAttribute("data-theme");return t==="dark"||t==="light"?t:(MQ.matches?"dark":"light");}function bgOf(el){for(;el&&el.nodeType===1;el=el.parentElement){var c=getComputedStyle(el).backgroundColor;if(c&&c !=="transparent"&&!/rgba\([^)]*,\s*0\)$/.test(c))return c;}return null;}function send(f){try{f.contentWindow.postMessage({sentinel:"radar-qn",type:"theme",theme:theme(),bg:bgOf(f.parentElement)},O);}catch(e){}}function sendAll(){frames().forEach(send);}window.addEventListener("message",function(e){if(e.origin !==O)return;var d=e.data;if(!d||d.sentinel !=="radar-qn"||d.type !=="height")return;frames().forEach(function(f){if(f.contentWindow !==e.source)return;var h=Math.ceil(+d.height);if(h > 0&&20000 > h)f.style.height=h+"px";send(f);});});new MutationObserver(function(){sendAll();setTimeout(sendAll,400);}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});if(MQ.addEventListener)MQ.addEventListener("change",sendAll);})();
+</script>
+```
+
+### Il calendario che deciderà tra le due Europe
+
+```html
+<iframe src="https://guidotomb.github.io/Radar/ue-calendario/" width="100%" height="504" frameborder="0" scrolling="no" title="Il calendario che deciderà tra le due Europe"></iframe>
+<script>
+(function(){if(window.__radarQNv2)return;window.__radarQNv2=1;var O="https://guidotomb.github.io";var MQ=window.matchMedia("(prefers-color-scheme:dark)");function frames(){return Array.prototype.filter.call(document.getElementsByTagName("iframe"),function(f){return(f.getAttribute("src")||"").indexOf(O+"/")===0;});}function theme(){var t=document.documentElement.getAttribute("data-theme");return t==="dark"||t==="light"?t:(MQ.matches?"dark":"light");}function bgOf(el){for(;el&&el.nodeType===1;el=el.parentElement){var c=getComputedStyle(el).backgroundColor;if(c&&c !=="transparent"&&!/rgba\([^)]*,\s*0\)$/.test(c))return c;}return null;}function send(f){try{f.contentWindow.postMessage({sentinel:"radar-qn",type:"theme",theme:theme(),bg:bgOf(f.parentElement)},O);}catch(e){}}function sendAll(){frames().forEach(send);}window.addEventListener("message",function(e){if(e.origin !==O)return;var d=e.data;if(!d||d.sentinel !=="radar-qn"||d.type !=="height")return;frames().forEach(function(f){if(f.contentWindow !==e.source)return;var h=Math.ceil(+d.height);if(h > 0&&20000 > h)f.style.height=h+"px";send(f);});});new MutationObserver(function(){sendAll();setTimeout(sendAll,400);}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});if(MQ.addEventListener)MQ.addEventListener("change",sendAll);})();
+</script>
+```
 
 ### I voli costano quasi il doppio del 2019
 

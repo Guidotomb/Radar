@@ -1,0 +1,11 @@
+id;sigla;nome;campo;colore;seggi_2024;seggi_oggi;politico;italiani;esteri
+sinistra;Sinistra;La Sinistra;mezzo;grey-3;46;45;47;M5S, Avs (Sinistra Italiana);La France Insoumise, Die Linke
+verdi;Verdi/Ale;Verdi/Alleanza libera europea;draghi;blue-4;53;53;43;Avs (Europa Verde);Grünen tedeschi, GroenLinks olandesi
+sd;S&D;Socialisti e Democratici;draghi;blue-2;136;135;122;Pd;Spd tedesca, Psoe spagnolo
+renew;Renew;Renew Europe;draghi;blue-5;77;78;56;Azione;Renaissance di Macron, liberali olandesi e nordici
+ppe;Ppe;Partito popolare europeo;draghi;blue-1;188;184;167;Forza Italia, Svp;Cdu/Csu tedesca, Pp spagnolo, Ko polacca, Tisza ungherese
+ecr;Ecr;Conservatori e Riformisti europei;mezzo;grey-2;78;84;89;Fratelli d'Italia;PiS polacco, N-Va fiamminga, Ods ceca
+pfe;Patrioti;Patrioti per l'Europa;nazioni;red-3;84;85;91;Lega;Rassemblement National, Fidesz, Vox, Ano, Fpö, Pvv
+esn;Esn;Europa delle Nazioni Sovrane;nazioni;red-2;25;27;37;Futuro Nazionale;AfD tedesca
+ni;Non iscritti;Non iscritti;altri;grey-4;33;28;26;–;Bsw tedesca, Smer slovacco
+nuovi;Altri;Nuovi partiti e collocazione incerta;altri;grey-5;0;1;41;–;–

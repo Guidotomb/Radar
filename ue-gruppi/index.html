@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Due idee di Europa, gruppo per gruppo – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+.r-toggle { display: flex; flex-wrap: wrap; gap: 6px; margin: 22px 0 0; }
+.r-toggle button {
+  font: 600 13px/1 var(--sans); color: var(--ink); background: transparent;
+  border: 1px solid var(--rule); border-radius: 999px; padding: 8px 13px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.r-toggle button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.r-toggle button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--ink-2); margin: 14px 0 0; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { font-style: normal; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin: 18px 0 0; position: relative; }
+.card {
+  border: 1px solid var(--rule); border-radius: 4px; padding: 12px 12px 10px; background: var(--tip-bg);
+  transition: opacity 300ms ease, transform 300ms ease;
+}
+.card.is-hidden { display: none; }
+.card.pre { opacity: 0; transform: translateY(8px); }
+.card__top { display: flex; align-items: center; gap: 8px; }
+.card__sw { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.card__sigla { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+.card__camp { margin-left: auto; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-2); }
+.card__nome { font-size: 12px; color: var(--ink-2); margin: 2px 0 8px; }
+.card__seats { display: flex; gap: 14px; font-variant-numeric: tabular-nums; margin: 0 0 8px; }
+.card__seats div { font-size: 11px; color: var(--ink-2); line-height: 1.3; }
+.card__seats b { display: block; font-size: 20px; color: var(--ink); letter-spacing: -0.02em; }
+.card__who { font-size: 12px; line-height: 1.4; color: var(--ink-2); margin: 0 0 8px; }
+.card__who b { color: var(--ink); font-weight: 600; }
+.pos { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.pos li { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; padding: 5px 0; border-bottom: 1px solid var(--rule); cursor: pointer; }
+.pos li:last-child { border-bottom: 0; }
+.pill { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; min-width: 52px; text-align: center; flex: none; }
+.pill--si { background: var(--blue-2); color: #fff; }
+.pill--no { background: var(--red-3); color: #fff; }
+.pill--diviso { background: transparent; color: var(--ink); border: 1px dashed var(--grey-3); padding: 2px 7px; }
+:root[data-theme="dark"] .pill--si { color: #0d1b33; }
+:root[data-theme="dark"] .pill--no { color: #2a0606; }
+.pos li.is-on { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Due idee di Europa, gruppo per gruppo</h1>
+    <p class="r-sub">Posizioni prevalenti dei gruppi del Parlamento europeo su cinque questioni chiave. Dentro ogni gruppo possono esserci eccezioni: passa sulle voci per il dettaglio</p>
+  </header>
+
+  <div class="r-toggle" role="group" aria-label="Filtra per campo">
+    <button type="button" data-k="tutti" aria-pressed="true">Tutti</button>
+    <button type="button" data-k="draghi" aria-pressed="false"><i class="sw" style="background:var(--blue-2)"></i>Europa di Draghi</button>
+    <button type="button" data-k="mezzo" aria-pressed="false"><i class="sw" style="background:var(--grey-3)"></i>In mezzo</button>
+    <button type="button" data-k="nazioni" aria-pressed="false"><i class="sw" style="background:var(--red-3)"></i>Europa delle nazioni</button>
+  </div>
+  <div class="legend">
+    <span><i class="pill pill--si">Sì</i>a favore</span>
+    <span><i class="pill pill--no">No</i>contrario</span>
+    <span><i class="pill pill--diviso">Diviso</i>posizioni diverse nel gruppo</span>
+  </div>
+
+  <div class="cards" id="cards"></div>
+  <p class="r-note">Seggi «oggi»: composizione a dicembre 2026. «Se si votasse oggi»: proiezione di Politico del 3 dicembre 2026. Non è incluso il gruppo misto dei non iscritti, che non ha una linea comune.</p>
+
+  <footer class="r-foot">
+    <span>Fonte: Parlamento europeo; Politico, Poll of Polls; posizioni: elaborazione su programmi e voti dei gruppi</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, f0 = function (v) { return R.fmt(v, 0); };
+  var ISSUES = [
+    { k: "debito", lab: "Debito comune per investire" },
+    { k: "difesa", lab: "Difesa europea comune" },
+    { k: "veto", lab: "Decisioni a maggioranza, senza veto" },
+    { k: "green", lab: "Green Deal" },
+    { k: "ucraina", lab: "Aiuti all'Ucraina" }
+  ];
+  var LAB = { si: "Sì", no: "No", diviso: "Diviso" };
+  var CAMP = { draghi: "Europa di Draghi", mezzo: "In mezzo", nazioni: "Europa delle nazioni" };
+
+  Promise.all([R.loadCSV("../data/ue-gruppi.csv"), R.loadCSV("../data/ue-posizioni.csv")]).then(function (res) {
+    var pos = {}; res[1].forEach(function (r) { pos[r.id] = r; });
+    var G = res[0].filter(function (r) { return pos[r.id]; }).map(function (r) {
+      return { id: r.id, sigla: r.sigla, nome: r.nome, campo: r.campo, c: "var(--" + r.colore + ")",
+        oggi: R.num(r.seggi_oggi), s2024: R.num(r.seggi_2024), politico: R.num(r.politico), ita: r.italiani, est: r.esteri, p: pos[r.id] };
+    });
+    // ordine: dall'Europa di Draghi all'Europa delle nazioni, per seggi
+    var ord = { draghi: 0, mezzo: 1, nazioni: 2 };
+    G.sort(function (a, b) { return ord[a.campo] - ord[b.campo] || b.oggi - a.oggi; });
+
+    var host = document.getElementById("cards");
+    var tip = R.tooltip(host);
+    R.dismissOutside(host, function () { tip.hide(); d3.selectAll(".pos li").classed("is-on", false); });
+
+    var cards = d3.select(host).selectAll(".card").data(G).join("article").attr("class", "card pre")
+      .attr("aria-label", function (g) {
+        return g.nome + ": " + ISSUES.map(function (i) { return i.lab + " " + LAB[g.p[i.k]]; }).join("; ");
+      });
+    cards.html(function (g) {
+      var d = g.politico - g.s2024;
+      return '<div class="card__top"><span class="card__sw" style="background:' + g.c + '"></span>' +
+        '<span class="card__sigla">' + g.sigla + '</span><span class="card__camp">' + CAMP[g.campo] + "</span></div>" +
+        '<div class="card__nome">' + g.nome + "</div>" +
+        '<div class="card__seats"><div><b>' + f0(g.oggi) + "</b>seggi oggi</div>" +
+        "<div><b>" + f0(g.politico) + "</b>se si votasse oggi</div>" +
+        "<div><b>" + (d > 0 ? "+" : d < 0 ? "−" : "") + f0(Math.abs(d)) + "</b>sul 2024</div></div>" +
+        '<p class="card__who"><b>In Italia:</b> ' + g.ita + "<br><b>In Europa:</b> " + g.est + "</p>" +
+        '<ul class="pos">' + ISSUES.map(function (i) {
+          var v = g.p[i.k];
+          return '<li data-i="' + i.k + '"><span>' + i.lab + '</span><span class="pill pill--' + v + '">' + LAB[v] + "</span></li>";
+        }).join("") + "</ul>";
+    });
+
+    cards.each(function (g) {
+      d3.select(this).selectAll(".pos li").on("pointerenter pointerdown", function () {
+        var k = this.getAttribute("data-i"), it = ISSUES.find(function (i) { return i.k === k; });
+        d3.selectAll(".pos li").classed("is-on", false); d3.select(this).classed("is-on", true);
+        var hb = host.getBoundingClientRect(), lb = this.getBoundingClientRect();
+        tip.show(R.tipHTML({ title: g.sigla + " · " + it.lab, value: LAB[g.p[k]], note: g.p[k + "_nota"] }),
+          lb.left - hb.left + lb.width / 2, lb.top - hb.top);
+      }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); d3.select(this).classed("is-on", false); } });
+    });
+
+    // ingresso: le schede compaiono in sequenza
+    function show() { cards.each(function (g, i) { var el = this; setTimeout(function () { el.classList.remove("pre"); }, R.reduced ? 0 : i * 60); }); }
+    if (R.reduced) show(); else R.onFirstView(host, show);
+
+    d3.selectAll(".r-toggle button").on("click", function () {
+      var k = this.getAttribute("data-k");
+      d3.selectAll(".r-toggle button").attr("aria-pressed", function () { return this.getAttribute("data-k") === k ? "true" : "false"; });
+      tip.hide();
+      cards.classed("is-hidden", function (g) { return k !== "tutti" && g.campo !== k; });
+      R.scheduleHeight();
+    });
+    R.scheduleHeight();
+  }).catch(function (e) { R.fail("#cards", e); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Il Parlamento europeo se si votasse oggi – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+.r-toggle { display: flex; flex-wrap: wrap; gap: 6px; margin: 22px 0 0; }
+.r-toggle button {
+  font: 600 13px/1 var(--sans); color: var(--ink); background: transparent;
+  border: 1px solid var(--rule); border-radius: 999px; padding: 8px 13px; cursor: pointer;
+}
+.r-toggle button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.r-toggle button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.hemi-num { font-size: 52px; font-weight: 700; letter-spacing: -0.03em; fill: var(--ink); }
+.hemi-lab { font-size: 13px; fill: var(--ink-2); }
+.hemi-lab--b { font-weight: 600; fill: var(--ink); }
+.seat { cursor: pointer; }
+.seat--empty { fill: none !important; stroke: var(--grey-4); stroke-width: 1; }
+.camp-lab { font-size: 12px; fill: var(--ink-2); }
+.camp-lab b, .camp-lab .b { font-weight: 600; fill: var(--ink); }
+.gkey { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 18px; margin: 18px 0 0; }
+.gkey__i { display: grid; grid-template-columns: 10px 1fr auto; align-items: baseline; gap: 0 7px; font-size: 13px; padding: 3px 0; border-bottom: 1px solid var(--rule); cursor: pointer; transition: opacity 180ms ease; }
+.gkey__i .sw { align-self: center; }
+.gkey__n { font-weight: 600; font-variant-numeric: tabular-nums; }
+.gkey__d { grid-column: 2 / 4; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.gkey__i.is-dimmed { opacity: 0.28; }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Se si votasse oggi, la maggioranza Ursula non ci sarebbe più</h1>
+    <p class="r-sub">Seggi al Parlamento europeo per gruppo politico, un pallino per ogni eurodeputato. La maggioranza assoluta è di 361 seggi su 720</p>
+  </header>
+
+  <div class="r-toggle" role="group" aria-label="Scegli la composizione">
+    <button type="button" data-k="s2024" aria-pressed="false">Europee 2024</button>
+    <button type="button" data-k="oggi" aria-pressed="false">Oggi</button>
+    <button type="button" data-k="politico" aria-pressed="true">Se si votasse oggi</button>
+  </div>
+
+  <figure class="r-chart" id="hemi"></figure>
+  <figure class="r-chart" id="camps" style="margin-top:14px">
+    <p class="r-chart__head">Le due Europe</p>
+    <p class="r-chart__sub">Seggi per campo. Europa di Draghi: Ppe, S&amp;D, Renew e Verdi. Europa delle nazioni: Patrioti ed Esn</p>
+  </figure>
+  <div class="gkey" id="gkey"></div>
+  <p class="r-note" id="note"></p>
+
+  <footer class="r-foot">
+    <span>Fonte: Parlamento europeo; Politico, Poll of Polls (proiezione del 3 dicembre 2026)</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var f0 = function (v) { return fmt(Math.round(v), 0); };
+  var TOT = 720, MAJ = 361;
+  var STATES = {
+    s2024: { lab: "Europee 2024", col: "seggi_2024", desc: "dopo le elezioni europee del 2024" },
+    oggi: { lab: "Oggi", col: "seggi_oggi", desc: "oggi, dopo i cambi di gruppo" },
+    politico: { lab: "Se si votasse oggi", col: "politico", desc: "se si votasse oggi, secondo Politico" }
+  };
+  var CAMPS = [
+    { k: "draghi", lab: "Europa di Draghi", c: "var(--blue-2)" },
+    { k: "mezzo", lab: "In mezzo", c: "var(--grey-3)" },
+    { k: "nazioni", lab: "Europa delle nazioni", c: "var(--red-3)" },
+    { k: "altri", lab: "Altri", c: "var(--grey-5)" }
+  ];
+  var URSULA = ["ppe", "sd", "renew"];
+  var state = "politico";
+
+  R.loadCSV("../data/ue-gruppi.csv").then(function (rows) {
+    var G = rows.map(function (r) {
+      return { id: r.id, sigla: r.sigla, nome: r.nome, campo: r.campo, c: "var(--" + r.colore + ")",
+        s2024: R.num(r.seggi_2024), oggi: R.num(r.seggi_oggi), politico: R.num(r.politico),
+        ita: r.italiani, est: r.esteri };
+    });
+    function seats(g, k) { return g[k]; }
+    function ursula(k) { return d3.sum(G.filter(function (g) { return URSULA.indexOf(g.id) >= 0; }), function (g) { return g[k]; }); }
+    function camp(k, c) { return d3.sum(G.filter(function (g) { return g.campo === c; }), function (g) { return g[k]; }); }
+    function altriNote(g, k) {
+      if (g.id !== "nuovi") return null;
+      if (k === "politico") return "26 nuovi partiti non ancora in un gruppo, 8 tra S&amp;D e Verdi, 7 tra Ppe e Renew";
+      if (k === "oggi") return "Seggio vacante";
+      return null;
+    }
+
+    // ---------- posizioni dei seggi (emiciclo) ----------
+    function layout(N, rows, r0, r1) {
+      var radii = d3.range(rows).map(function (i) { return r0 + (r1 - r0) * i / (rows - 1); });
+      var sum = d3.sum(radii);
+      var per = radii.map(function (r) { return Math.round(N * r / sum); });
+      var diff = N - d3.sum(per);
+      for (var j = rows - 1; diff !== 0; j = (j - 1 + rows) % rows) { per[j] += diff > 0 ? 1 : -1; diff += diff > 0 ? -1 : 1; }
+      var pts = [];
+      radii.forEach(function (r, i) {
+        var n = per[i];
+        for (var s = 0; s < n; s++) {
+          var a = Math.PI - Math.PI * (n === 1 ? 0.5 : s / (n - 1));
+          pts.push({ a: a, r: r, x: r * Math.cos(a), y: -r * Math.sin(a) });
+        }
+      });
+      pts.sort(function (p, q) { return d3.descending(p.a, q.a) || d3.ascending(p.r, q.r); });
+      return pts;
+    }
+    function assign(k) {
+      var out = [];
+      G.forEach(function (g) { for (var i = 0; i < g[k]; i++) out.push(g); });
+      return out; // eventuali posti mancanti restano vuoti
+    }
+
+    var host = document.getElementById("hemi");
+    var tip = R.tooltip(host);
+    var api = { set: function () {} };
+    var clear = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+
+    function tipFor(g) {
+      var note = altriNote(g, state);
+      var d = g.politico - g.s2024;
+      var rows = [["Europee 2024", f0(g.s2024)], ["Oggi", f0(g.oggi)], ["Se si votasse oggi", f0(g.politico)]];
+      if (g.id !== "nuovi" && g.id !== "ni") rows.push(["Partiti italiani", g.ita]);
+      return R.tipHTML({ title: g.nome, value: f0(g[state]), unit: "seggi",
+        rows: rows,
+        note: note || (g.id === "nuovi" ? null : (g.id === "ni" ? "Gruppo misto, senza una linea comune" : "Rispetto al 2024, se si votasse oggi: " + (d > 0 ? "+" : d < 0 ? "−" : "") + f0(Math.abs(d)))) });
+    }
+
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var rOut = Math.min(W / 2 - 2, 330), rIn = rOut * (narrow ? 0.42 : 0.36);
+      var rows = narrow ? 10 : 13;
+      var pts = layout(TOT, rows, rIn, rOut);
+      var step = (rOut - rIn) / (rows - 1);
+      var dotR = Math.max(1.6, Math.min(step * 0.42, 6));
+      var H = rOut + (narrow ? 52 : 30);
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img");
+      svg.append("title").text("Seggi al Parlamento europeo per gruppo politico");
+      var g = svg.append("g").attr("transform", "translate(" + (W / 2) + "," + (rOut + 6) + ")");
+
+      // linea della maggioranza (seggio 361 lungo l'emiciclo)
+      g.append("line").attr("x1", 0).attr("x2", 0).attr("y1", -rIn + 8).attr("y2", -rOut - 6)
+        .style("stroke", "var(--ink)").style("stroke-width", 1).style("stroke-dasharray", "2 3");
+      g.append("text").attr("class", "hemi-lab").attr("x", 0).attr("y", -rOut - 10).attr("text-anchor", "middle").text("361 = maggioranza");
+
+      var dots = g.append("g").selectAll("circle").data(pts).join("circle").attr("class", "seat mark")
+        .attr("cx", function (p) { return p.x; }).attr("cy", function (p) { return p.y; }).attr("r", dotR);
+
+      var bigN = g.append("text").attr("class", "hemi-num").attr("text-anchor", "middle").attr("y", narrow ? -8 : -34)
+        .style("font-size", narrow ? "34px" : null);
+      var bigL1 = g.append("text").attr("class", "hemi-lab hemi-lab--b").attr("text-anchor", "middle").attr("y", narrow ? 20 : -10);
+      var bigL2 = g.append("text").attr("class", "hemi-lab").attr("text-anchor", "middle").attr("y", narrow ? 37 : 8);
+
+      var lastU = null;
+      function paint(k, ph) {
+        var who = assign(k);
+        pts.forEach(function (p, i) { p.g = who[i] || null; });
+        var sel = dots.classed("seat--empty", function (p) { return !p.g; });
+        var col = function (p) { return p.g ? p.g.c : "none"; };
+        if (ph === "pre") { sel.style("fill", "var(--grey-5)").style("opacity", 0); }
+        else if (ph === "play" || ph === "switch") {
+          sel.transition().duration(R.DUR).delay(function (p) { return (Math.PI - p.a) / Math.PI * R.DUR * 0.6; })
+            .style("opacity", 1).style("fill", col);
+        } else sel.style("opacity", 1).style("fill", col);
+
+        var u = ursula(k), diff = u - MAJ;
+        var from = lastU == null ? 0 : lastU;
+        if (ph === "pre") bigN.text(f0(0));
+        else if (ph === "static" || !R.DUR) bigN.text(f0(u));
+        else bigN.transition().duration(R.DUR).tween("text", function () { var n = this, ip = d3.interpolateNumber(from, u); return function (t) { n.textContent = f0(ip(t)); }; });
+        lastU = u;
+        bigL1.text("seggi per Ppe, S&D e Renew");
+        bigL2.text(diff >= 0 ? f0(diff) + " sopra la maggioranza" : f0(-diff) + " sotto la maggioranza");
+        svg.attr("aria-label", "Emiciclo: " + STATES[k].desc + " Ppe, S&D e Renew hanno " + f0(u) + " seggi, " +
+          (diff >= 0 ? f0(diff) + " sopra" : f0(-diff) + " sotto") + " la maggioranza di 361.");
+      }
+      paint(state, phase);
+      api.set = function (k) { state = k; paint(k, "switch"); };
+
+      clear = function () { dots.classed("is-dimmed", false); d3.selectAll(".gkey__i").classed("is-dimmed", false); };
+      api.focus = function (grp, x, y) {
+        dots.classed("is-dimmed", function (p) { return p.g !== grp; });
+        d3.selectAll(".gkey__i").classed("is-dimmed", function (d) { return d !== grp; });
+        tip.show(tipFor(grp), x, y);
+      };
+      dots.on("pointerenter pointerdown", function (ev, p) {
+        if (!p.g) return;
+        api.focus(p.g, p.x + W / 2, p.y + rOut + 6);
+      }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+    });
+
+    // ---------- barra dei campi ----------
+    var host2 = document.getElementById("camps");
+    var tip2 = R.tooltip(host2);
+    R.dismissOutside(host2, function () { tip2.hide(); });
+    var drawCamps;
+    R.responsive(host2, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var bh = 26, top = 22, H = top + bh + (narrow ? 66 : 40);
+      var x = d3.scaleLinear().domain([0, TOT]).range([0, W]);
+      d3.select(host2).select("svg").remove();
+      var svg = d3.select(host2).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img");
+      var g = svg.append("g");
+      var segs = g.append("g");
+      var labs = g.append("g");
+      g.append("line").attr("x1", x(MAJ)).attr("x2", x(MAJ)).attr("y1", top - 6).attr("y2", top + bh + 4).style("stroke", "var(--ink)").style("stroke-width", 1.25);
+      g.append("text").attr("class", "camp-lab").attr("x", x(MAJ)).attr("y", top - 10).attr("text-anchor", "middle").text("361");
+
+      drawCamps = function (k, ph) {
+        var acc = 0, data = CAMPS.map(function (c) { var v = camp(k, c.k); var d = { c: c, v: v, x0: acc }; acc += v; return d; });
+        var s = segs.selectAll("rect").data(data).join("rect").attr("class", "mark").attr("y", top).attr("height", bh)
+          .style("fill", function (d) { return d.c.c; })
+          .on("pointerenter pointerdown", function (ev, d) {
+            tip2.show(R.tipHTML({ title: d.c.lab, value: f0(d.v), unit: "seggi", note: d.c.k === "draghi" ? (d.v >= MAJ ? "Sopra la maggioranza di 361" : "Sotto la maggioranza di 361") : null }), x(d.x0 + d.v / 2), top);
+          }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") tip2.hide(); });
+        var fin = function (t) { t.attr("x", function (d) { return x(d.x0) + (d.x0 ? 1 : 0); }).attr("width", function (d) { return Math.max(0, x(d.v) - (d.x0 ? 1 : 0)); }); };
+        if (ph === "pre") s.attr("x", 0).attr("width", 0);
+        else if (ph === "static") fin(s);
+        else fin(s.transition().duration(R.DUR).ease(R.EASE));
+
+        var Ld = data.filter(function (d) { return d.c.k !== "altri"; });
+        labs.selectAll("text").remove();
+        if (narrow) {
+          Ld.forEach(function (d, i) {
+            labs.append("text").attr("class", "camp-lab").attr("x", 0).attr("y", top + bh + 16 + i * 17)
+              .html('<tspan class="b">' + f0(d.v) + "</tspan> " + d.c.lab);
+          });
+        } else {
+          labs.append("text").attr("class", "camp-lab").attr("x", 0).attr("y", top + bh + 16)
+            .html(Ld.map(function (d) { return '<tspan class="b">' + f0(d.v) + "</tspan> " + d.c.lab; }).join("   ·   "));
+        }
+        labs.style("opacity", ph === "pre" ? 0 : 1);
+        svg.attr("aria-label", "Barra: " + data.map(function (d) { return d.c.lab + " " + f0(d.v) + " seggi"; }).join(", ") + ".");
+      };
+      drawCamps(state, phase);
+    });
+
+    // ---------- chiave dei gruppi ----------
+    var key = d3.select("#gkey").selectAll("div").data(G).join("div").attr("class", "gkey__i")
+      .on("pointerenter pointerdown", function (ev, g) {
+        var hb = host.getBoundingClientRect(), kb = this.getBoundingClientRect();
+        // tooltip agganciato in basso all'emiciclo, sopra la voce
+        var api2 = api; if (api2.focus) api2.focus(g, kb.left - hb.left + 20, hb.height - 10);
+      })
+      .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+    function drawKey(k) {
+      key.html(function (g) {
+        var d = g[k] - g.s2024;
+        var dt = k === "s2024" ? "" : (g.id === "nuovi" ? (k === "politico" ? "nuovi e incerti" : "seggio vacante") : ((d > 0 ? "+" : d < 0 ? "−" : "±") + f0(Math.abs(d)) + " sul 2024"));
+        return '<i class="sw" style="background:' + g.c + '"></i><span>' + g.sigla + '</span><span class="gkey__n">' + f0(g[k]) + "</span>" +
+          '<span class="gkey__d">' + dt + "</span>";
+      });
+    }
+    drawKey(state);
+
+    function note(k) {
+      d3.select("#note").html(k === "politico"
+        ? "Proiezione di Politico basata sulle intenzioni di voto nazionali. I seggi proiettati sommano a 719 per gli arrotondamenti. «Altri»: 26 seggi a nuovi partiti non ancora in un gruppo, 8 a partiti tra S&amp;D e Verdi, 7 tra Ppe e Renew."
+        : k === "oggi" ? "Composizione a dicembre 2026, dopo i passaggi di eurodeputati da un gruppo all'altro. Un seggio è vacante."
+        : "Composizione all'inizio della legislatura, luglio 2024.");
+    }
+    note(state);
+
+    d3.selectAll(".r-toggle button").on("click", function () {
+      var k = this.getAttribute("data-k");
+      if (k === state) return;
+      d3.selectAll(".r-toggle button").attr("aria-pressed", function () { return this.getAttribute("data-k") === k ? "true" : "false"; });
+      tip.hide(); clear();
+      api.set(k); drawCamps(k, "switch"); drawKey(k); note(k);
+      R.scheduleHeight();
+    });
+  }).catch(function (e) { R.fail("#hemi", e); });
+})();
+</script>
+</body>
+</html>
