@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nati al momento giusto – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+  .row-name { font-size: 13px; font-weight: 600; fill: var(--ink); }
+  .row-val { font-size: 22px; font-weight: 700; fill: var(--ink); letter-spacing: -0.01em; }
+  .row-val--small { font-size: 15px; }
+  .win-label { font-size: 11px; font-weight: 600; fill: var(--ink-2); }
+  .ref-label { font-size: 11px; fill: var(--ink-2); }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Chi è nato negli anni Quaranta si è arricchito con la casa</h1>
+    <p class="r-sub">Per ogni generazione, la quota della ricchezza accumulata tra i 46 e i 65 anni che viene dall'aumento di valore dei beni posseduti, e non dal risparmio. Accanto, i prezzi delle case in Italia al netto dell'inflazione (2010 = 100): in blu gli anni in cui quella generazione aveva tra 46 e 65 anni</p>
+  </header>
+
+  <div class="r-big" id="big" aria-hidden="true">
+    <span><span class="r-big__num" id="big-num">&nbsp;</span><span class="r-big__unit">%</span></span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <figure class="r-chart" id="chart"></figure>
+  <div class="r-key">
+    <span><i class="sw" style="background:var(--blue)"></i>Prezzi delle case negli anni tra i 46 e i 65 anni</span>
+    <span><i class="sw sw--hatch"></i>Quota inferiore al 10%</span>
+  </div>
+  <p class="r-note">La ricchezza delle famiglie è osservata dall'Indagine sui bilanci delle famiglie tra il 1991 e il 2022: per ogni generazione lo studio considera gli anni tra i 46 e i 65 anni compresi in questo periodo.</p>
+
+  <footer class="r-foot">
+    <span>Fonte: Banca d'Italia, Questioni di economia e finanza n. 1088 (2026); Banca dei regolamenti internazionali</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+
+  Promise.all([R.loadCSV("../data/ricchezza-generazioni.csv"), R.loadCSV("../data/ricchezza-prezzi-case.csv")]).then(function (res) {
+    var gen = res[0].map(function (r) {
+      return {
+        name: r["Generazione"], from: +r["Nati dal"], to: +r["Nati al"],
+        v: R.num(r["Quota plusvalenze (%)"]), text: r["Testo"], less: /s/i.test(r["Meno di"] || "")
+      };
+    });
+    var prices = res[1].map(function (r) { return { year: +r["Anno"], v: R.num(r["Indice prezzi reali (2010=100)"]) }; });
+    var lastYear = prices[prices.length - 1].year;
+    var peak = d3.greatest(prices, function (d) { return d.v; });
+    var byYear = new Map(prices.map(function (d) { return [d.year, d]; }));
+    var first = gen[0];
+
+    // big number dai dati
+    var bigNum = d3.select("#big-num");
+    d3.select("#big-label").text("della ricchezza accumulata tra i 46 e i 65 anni dai nati nel " + first.name +
+      " viene dall'aumento di valore di case e altri beni");
+    var bf = function (v) { return fmt(v, 0); };
+    if (R.reduced) bigNum.text(bf(first.v));
+    else { bigNum.text(bf(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, first.v, bf, "play"); }); }
+
+    var host = document.getElementById("chart");
+    var tip = R.tooltip(host);
+    var clearActive = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clearActive(); });
+
+    function label(d) { return d.less ? "meno del 10%" : (d.v >= 90 ? fmt(d.v, 0) + "%" : d.text); }
+    function ages(d, y) {
+      var a = y - d.to, b = y - d.from;
+      if (b < 0) return "non ancora nati";
+      if (a < 0) a = 0;
+      return "da " + a + " a " + b + " anni";
+    }
+
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var leftW = narrow ? 0 : 178;
+      var labH = narrow ? 44 : 0;
+      var chH = narrow ? 58 : 66;
+      var gap = narrow ? 18 : 16;
+      var rowH = labH + chH + gap;
+      var axisH = 26;
+      var H = gen.length * rowH + axisH;
+      var x0 = leftW, x1 = W - (narrow ? 24 : 28);
+      var x = d3.scaleLinear().domain([1970, 2035]).range([x0, x1]);
+      var y = d3.scaleLinear().domain([30, 110]).range([chH, 0]);
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip")
+        .attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Per i nati nel " + first.name + " il " + fmt(first.v, 0) +
+          "% della ricchezza accumulata tra i 46 e i 65 anni viene dall'aumento di valore dei beni; per i nati dal 1956 al 1970 meno del 10%. I prezzi reali delle case crescono fino al " +
+          peak.year + " e poi calano.");
+      svg.append("title").text("Generazioni, plusvalenze e prezzi delle case");
+      var defs = svg.append("defs");
+      var hatch = defs.append("pattern").attr("id", "hatch").attr("width", 4).attr("height", 4)
+        .attr("patternUnits", "userSpaceOnUse").attr("patternTransform", "rotate(45)");
+      hatch.append("rect").attr("width", 4).attr("height", 4).style("fill", "var(--bg)");
+      hatch.append("line").attr("x1", 0).attr("y1", 0).attr("x2", 0).attr("y2", 4).style("stroke", "var(--blue-light)").attr("stroke-width", 2.5);
+
+      var line = d3.line().curve(d3.curveMonotoneX).x(function (d) { return x(d.year); }).y(function (d) { return y(d.v); });
+      var rowsG = [], dots = [];
+
+      gen.forEach(function (d, i) {
+        var g = svg.append("g").attr("transform", "translate(0," + (i * rowH) + ")");
+        rowsG.push(g);
+        var wa = d.from + 46, wb = Math.min(d.to + 65, 2035);
+
+        // colonna sinistra (o riga sopra su mobile)
+        var lg = g.append("g");
+        lg.append("text").attr("class", "row-name").attr("x", 0).attr("y", narrow ? 13 : 16).text("Nati nel " + d.name);
+        var lab = label(d);
+        var vx = narrow ? 0 : 0, vy = narrow ? 36 : 44;
+        lg.append("text").attr("class", "row-val" + (lab.length > 6 ? " row-val--small" : ""))
+          .attr("x", vx).attr("y", vy).text(lab)
+          .style("fill", i === 0 ? "var(--red)" : null);
+        if (!narrow) {
+          var bw = 140;
+          lg.append("rect").attr("x", 0).attr("y", 54).attr("width", bw).attr("height", 6).attr("rx", 2).style("fill", "var(--grey-5)");
+          var bar = lg.append("rect").attr("x", 0).attr("y", 54).attr("height", 6).attr("rx", 2)
+            .style("fill", d.less ? "url(#hatch)" : (i === 0 ? "var(--red)" : "var(--blue)"));
+          R.enter(bar, phase, function (s) { s.attr("width", 0); }, function (s) { s.attr("width", bw * d.v / 100); }, i * 60);
+        } else {
+          var bw2 = 90, bx = W - 24 - bw2;
+          lg.append("rect").attr("x", bx).attr("y", 29).attr("width", bw2).attr("height", 6).attr("rx", 2).style("fill", "var(--grey-5)");
+          var bar2 = lg.append("rect").attr("x", bx).attr("y", 29).attr("height", 6).attr("rx", 2)
+            .style("fill", d.less ? "url(#hatch)" : (i === 0 ? "var(--red)" : "var(--blue)"));
+          R.enter(bar2, phase, function (s) { s.attr("width", 0); }, function (s) { s.attr("width", bw2 * d.v / 100); }, i * 60);
+        }
+
+        // piccolo grafico
+        var c = g.append("g").attr("transform", "translate(0," + labH + ")");
+        c.append("rect").attr("x", x(wa)).attr("y", -2).attr("width", x(wb) - x(wa)).attr("height", chH + 2)
+          .style("fill", "var(--blue-5)").style("opacity", 0.35);
+        [50, 100].forEach(function (t) {
+          c.append("line").attr("x1", x0).attr("x2", x1).attr("y1", Math.round(y(t)) + 0.5).attr("y2", Math.round(y(t)) + 0.5)
+            .style("stroke", "var(--rule)").attr("stroke-dasharray", t === 100 ? null : "2 3");
+          if (i === 0) c.append("text").attr("class", "ref-label").attr("x", x1 + 4).attr("y", y(t)).attr("dy", "0.35em").text(t);
+        });
+        c.append("line").attr("x1", x0).attr("x2", x1).attr("y1", chH + 0.5).attr("y2", chH + 0.5).style("stroke", "var(--grey-light)");
+
+        var clipId = "clip-" + i;
+        defs.append("clipPath").attr("id", clipId).append("rect")
+          .attr("x", x(wa)).attr("y", -10).attr("width", x(Math.min(wb, lastYear)) - x(wa)).attr("height", chH + 20);
+        var pFull = c.append("path").datum(prices).attr("d", line)
+          .style("fill", "none").style("stroke", "var(--grey-4)").attr("stroke-width", 1.25);
+        var pWin = c.append("path").datum(prices).attr("d", line).attr("clip-path", "url(#" + clipId + ")")
+          .style("fill", "none").style("stroke", "var(--blue)").attr("stroke-width", 2.5).attr("stroke-linecap", "round");
+        [pFull, pWin].forEach(function (p) {
+          var L = p.node().getTotalLength();
+          R.enter(p, phase, function (s) { s.attr("stroke-dasharray", L + " " + L).attr("stroke-dashoffset", L); },
+            function (s) { s.attr("stroke-dashoffset", 0); }, i * 60);
+        });
+        var wl = c.append("text").attr("class", "win-label").attr("y", chH - 5)
+          .text(wa + "–" + (d.to + 65));
+        if (x(wb) - x(wa) > 70) wl.attr("x", x(wa) + 5); else wl.attr("x", x(wb) + 5);
+
+        if (i === 0) {
+          var an = c.append("g").attr("class", "anno");
+          var px = x(peak.year), py = y(peak.v);
+          an.append("circle").attr("cx", px).attr("cy", py).attr("r", 2.5);
+          var dir = narrow ? -1 : 1;
+          an.append("line").attr("x1", px).attr("x2", px + dir * 14).attr("y1", py).attr("y2", py - 6);
+          an.append("text").attr("x", px + dir * 17).attr("y", py - 3).attr("text-anchor", narrow ? "end" : "start").text("Picco nel " + peak.year);
+          R.enter(an, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR);
+        }
+        var dot = c.append("circle").attr("r", 3.5).style("fill", "var(--ink)").style("stroke", "var(--bg)").attr("stroke-width", 1.5).style("opacity", 0);
+        dots.push({ dot: dot, d: d, i: i });
+      });
+
+      // asse x
+      var ax = svg.append("g").attr("transform", "translate(0," + (gen.length * rowH - gap + 2) + ")");
+      var ticks = narrow ? [1970, 1990, 2010, 2030] : [1970, 1980, 1990, 2000, 2010, 2020, 2030];
+      ax.selectAll("text").data(ticks).join("text").attr("class", "tick-label")
+        .attr("x", function (t) { return x(t); }).attr("y", 14).attr("text-anchor", "middle").text(function (t) { return t; });
+
+      // interazione: un mirino verticale su tutte le righe
+      var cross = svg.append("line").attr("class", "crosshair").attr("y1", 0).attr("y2", gen.length * rowH - gap).style("opacity", 0);
+      function activate(year, rowIdx, ev) {
+        var p = byYear.get(year);
+        cross.attr("x1", x(year)).attr("x2", x(year)).style("opacity", 1);
+        dots.forEach(function (o) {
+          if (p) o.dot.attr("cx", x(year)).attr("cy", y(p.v)).style("opacity", 1);
+          else o.dot.style("opacity", 0);
+        });
+        rowsG.forEach(function (g, j) { g.classed("is-dimmed", j !== rowIdx); g.classed("mark", true); });
+        var d = gen[rowIdx];
+        var rows = [["Età in quell'anno", ages(d, year)], ["Ricchezza da plusvalenze", label(d)]];
+        tip.show(R.tipHTML({
+          title: "Nati nel " + d.name + " · " + year,
+          value: p ? fmt(p.v, 1) : "–",
+          unit: p ? "prezzi reali delle case (2010 = 100)" : "dati sui prezzi fino al " + lastYear,
+          rows: rows
+        }), x(year), rowIdx * rowH + labH + (p ? y(p.v) : chH / 2));
+      }
+      clearActive = function () {
+        cross.style("opacity", 0);
+        dots.forEach(function (o) { o.dot.style("opacity", 0); });
+        rowsG.forEach(function (g) { g.classed("is-dimmed", false); });
+      };
+      svg.append("rect").attr("class", "hit").attr("x", x0).attr("y", 0).attr("width", x1 - x0).attr("height", gen.length * rowH)
+        .on("pointermove pointerdown", function (ev) {
+          var pt = d3.pointer(ev, svg.node());
+          var year = Math.max(1970, Math.min(2035, Math.round(x.invert(pt[0]))));
+          var idx = Math.max(0, Math.min(gen.length - 1, Math.floor(pt[1] / rowH)));
+          activate(year, idx, ev);
+        })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clearActive(); } });
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>

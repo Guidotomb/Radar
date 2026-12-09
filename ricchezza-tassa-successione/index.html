@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quanto si paga di tassa di successione – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+  .ctl { margin-top: 22px; display: grid; gap: 14px; }
+  .ctl__lab { font-size: 13px; font-weight: 600; margin: 0 0 6px; }
+  .ctl__lab b { font-variant-numeric: tabular-nums; }
+  .r-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .r-pill { font: 600 13px var(--sans); padding: 6px 13px; border-radius: 999px; border: 1px solid var(--rule);
+    background: transparent; color: var(--ink); cursor: pointer; }
+  .r-pill[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .r-pill:disabled { opacity: 0.35; cursor: default; }
+  input[type=range] { width: 100%; accent-color: var(--blue); margin: 2px 0 0; }
+  .scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .country { font-size: 14px; font-weight: 600; fill: var(--ink); }
+  .country-sub { font-size: 12px; fill: var(--ink-2); }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Quanto si paga di tassa di successione in Italia, Francia e Germania</h1>
+    <p class="r-sub">Scegli il valore dell'eredità, quanti eredi la dividono e il legame con chi la lascia: il calcolo applica le regole in vigore nel 2026 nei tre Paesi</p>
+  </header>
+
+  <div class="ctl">
+    <div>
+      <p class="ctl__lab">Valore dell'eredità: <b id="amount-lab"></b></p>
+      <input type="range" id="amount" min="0" max="80" step="1" aria-label="Valore dell'eredità">
+      <div class="scale"><span>50.000 €</span><span>500.000 €</span><span>5 milioni di euro</span><span>50 milioni di euro</span></div>
+    </div>
+    <div>
+      <p class="ctl__lab">Chi eredita</p>
+      <div class="r-pills" id="rel" role="group" aria-label="Legame con chi lascia l'eredità">
+        <button class="r-pill" data-v="figli">Figli</button>
+        <button class="r-pill" data-v="coniuge">Coniuge</button>
+        <button class="r-pill" data-v="fratelli">Fratelli o sorelle</button>
+        <button class="r-pill" data-v="altri">Persone non parenti</button>
+      </div>
+    </div>
+    <div>
+      <p class="ctl__lab">Numero di eredi, in parti uguali</p>
+      <div class="r-pills" id="heirs" role="group" aria-label="Numero di eredi">
+        <button class="r-pill" data-v="1">1</button>
+        <button class="r-pill" data-v="2">2</button>
+        <button class="r-pill" data-v="3">3</button>
+        <button class="r-pill" data-v="4">4</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="r-big" id="big" aria-live="polite">
+    <span><span class="r-big__num" id="big-num">&nbsp;</span></span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <p class="r-chart__head" style="margin-top:22px">Imposta da pagare in totale e quota dell'eredità che se ne va in tasse</p>
+  <figure class="r-chart" id="chart" style="margin-top:12px"></figure>
+  <p class="r-note">Calcolo semplificato per un'eredità divisa in parti uguali. Non considera le esenzioni particolari (per esempio la casa di famiglia in Germania, le aziende di famiglia, le assicurazioni sulla vita), le imposte ipotecarie e catastali sugli immobili in Italia e, per il coniuge in Germania, la franchigia aggiuntiva legata alla pensione. Regno Unito e Spagna non sono inclusi: nel Regno Unito l'imposta si calcola sull'intero patrimonio del defunto, in Spagna le regole cambiano da regione a regione.</p>
+
+  <footer class="r-foot">
+    <span>Fonte: d.lgs. 346/1990 (Italia); Code général des impôts, art. 777 e 779 (Francia); ErbStG, §§ 15, 16 e 19 (Germania)</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+
+  // ---------- Regole (parte di ciascun erede) ----------
+  // Italia: aliquota sul valore oltre la franchigia
+  var IT = {
+    figli:    { fr: 1000000, rate: 0.04, desc: "4% oltre 1 milione di euro per erede" },
+    coniuge:  { fr: 1000000, rate: 0.04, desc: "4% oltre 1 milione di euro" },
+    fratelli: { fr: 100000,  rate: 0.06, desc: "6% oltre 100.000 € per erede" },
+    altri:    { fr: 0,       rate: 0.08, desc: "8% su tutto" }
+  };
+  // Francia: abbattimento e scaglioni progressivi (CGI art. 777, 779); coniuge esente
+  var FR_DIRECT = [[8072, .05], [12109, .10], [15932, .15], [552324, .20], [902838, .30], [1805677, .40], [Infinity, .45]];
+  var FR = {
+    figli:    { fr: 100000, br: FR_DIRECT, desc: "dal 5 al 45% oltre 100.000 € per erede" },
+    coniuge:  { exempt: true, desc: "esente" },
+    fratelli: { fr: 15932, br: [[24430, .35], [Infinity, .45]], desc: "35-45% oltre 15.932 € per erede" },
+    altri:    { fr: 1594, br: [[Infinity, .60]], desc: "60% oltre 1.594 € per erede" }
+  };
+  // Germania: franchigia, aliquota unica per fascia sull'intero imponibile, con Härteausgleich (§ 19 c. 3)
+  var DE_LIM = [75000, 300000, 600000, 6000000, 13000000, 26000000, Infinity];
+  var DE_CL = { I: [.07, .11, .15, .19, .23, .27, .30], II: [.15, .20, .25, .30, .35, .40, .43], III: [.30, .30, .30, .30, .50, .50, .50] };
+  var DE = {
+    figli:    { fr: 400000, cl: "I", desc: "dal 7 al 30% oltre 400.000 € per erede" },
+    coniuge:  { fr: 500000, cl: "I", desc: "dal 7 al 30% oltre 500.000 €" },
+    fratelli: { fr: 20000, cl: "II", desc: "dal 15 al 43% oltre 20.000 € per erede" },
+    altri:    { fr: 20000, cl: "III", desc: "dal 30 al 50% oltre 20.000 € per erede" }
+  };
+
+  function taxIT(share, rel) { var r = IT[rel]; return Math.max(0, share - r.fr) * r.rate; }
+  function taxFR(share, rel) {
+    var r = FR[rel]; if (r.exempt) return 0;
+    var t = Math.max(0, share - r.fr), tax = 0, lo = 0;
+    for (var i = 0; i < r.br.length && t > lo; i++) { var hi = r.br[i][0]; tax += (Math.min(t, hi) - lo) * r.br[i][1]; lo = hi; }
+    return tax;
+  }
+  function taxDE(share, rel) {
+    var r = DE[rel], rates = DE_CL[r.cl];
+    var t = Math.floor(Math.max(0, share - r.fr) / 100) * 100;
+    if (t <= 0) return 0;
+    var i = 0; while (t > DE_LIM[i]) i++;
+    var tax = t * rates[i];
+    if (i > 0) {
+      var L = DE_LIM[i - 1], f = rates[i] <= 0.30 ? 0.5 : 0.75;
+      tax = Math.min(tax, L * rates[i - 1] + f * (t - L));
+    }
+    return Math.floor(tax);
+  }
+  var COUNTRIES = [
+    { k: "Italia", fn: taxIT, rules: IT },
+    { k: "Germania", fn: taxDE, rules: DE },
+    { k: "Francia", fn: taxFR, rules: FR }
+  ];
+
+  // cursore logaritmico: 0..80 -> 50 mila .. 50 milioni, valori arrotondati
+  function amountOf(s) {
+    var v = 50000 * Math.pow(10, s / 80 * 3);
+    var step = v < 200000 ? 10000 : v < 2000000 ? 50000 : v < 20000000 ? 500000 : 1000000;
+    return Math.round(v / step) * step;
+  }
+  function sliderOf(v) { return Math.round(Math.log10(v / 50000) / 3 * 80); }
+  function euro(v) {
+    if (v >= 1e6) return fmt(v / 1e6, v % 1e6 === 0 ? 0 : (v % 1e5 === 0 ? 1 : 2)) + (v === 1e6 ? " milione di euro" : " milioni di euro");
+    if (v >= 1000) return fmt(v, 0) + " €";
+    return fmt(v, 0) + " €";
+  }
+  function euroShort(v) { return v === 0 ? "0 €" : fmt(Math.round(v), 0) + " €"; }
+
+  var st = { amount: 1000000, rel: "figli", heirs: 1 };
+  var host = document.getElementById("chart");
+  var tip = R.tooltip(host);
+  var clearActive = function () {};
+  R.dismissOutside(host, function () { tip.hide(); clearActive(); });
+
+  var slider = document.getElementById("amount");
+  slider.value = sliderOf(st.amount);
+  slider.addEventListener("input", function () { st.amount = amountOf(+slider.value); update(true); });
+  function pills(id, key, conv) {
+    d3.selectAll("#" + id + " .r-pill").on("click", function () {
+      st[key] = conv(this.getAttribute("data-v"));
+      if (key === "rel" && st.rel === "coniuge") st.heirs = 1;
+      update(true);
+    });
+  }
+  pills("rel", "rel", String); pills("heirs", "heirs", Number);
+
+  function compute() {
+    var share = st.amount / st.heirs;
+    return COUNTRIES.map(function (c) {
+      var per = c.fn(share, st.rel);
+      return { k: c.k, per: per, tot: per * st.heirs, eff: st.amount ? per * st.heirs / st.amount : 0, desc: c.rules[st.rel].desc, share: share };
+    });
+  }
+
+  var draw;
+  function update(anim) {
+    d3.select("#amount-lab").text(euro(st.amount));
+    d3.selectAll("#rel .r-pill").attr("aria-pressed", function () { return this.getAttribute("data-v") === st.rel ? "true" : "false"; });
+    d3.selectAll("#heirs .r-pill")
+      .attr("aria-pressed", function () { return +this.getAttribute("data-v") === st.heirs ? "true" : "false"; })
+      .property("disabled", function () { return st.rel === "coniuge" && +this.getAttribute("data-v") > 1; });
+    var res = compute(), it = res[0];
+    var others = res.slice(1).map(function (r) { return r.k.toLowerCase() === "germania" ? "in Germania " + euroShort(r.tot) : "in Francia " + euroShort(r.tot); });
+    var who = { figli: st.heirs === 1 ? "a un figlio" : "a " + st.heirs + " figli", coniuge: "al coniuge",
+      fratelli: st.heirs === 1 ? "a un fratello o una sorella" : "a " + st.heirs + " fratelli o sorelle",
+      altri: st.heirs === 1 ? "a una persona non parente" : "a " + st.heirs + " persone non parenti" }[st.rel];
+    d3.select("#big-num").text(euroShort(it.tot));
+    d3.select("#big-label").text("di imposta in Italia su un'eredità di " + euro(st.amount) + " lasciata " + who + ". Nello stesso caso si pagherebbero " + others.join(", ") + ".");
+    if (draw) draw(anim);
+  }
+
+  R.responsive(host, function (W, phase) {
+    var narrow = R.isNarrow(W);
+    var left = narrow ? 0 : 92, right = narrow ? 8 : 12;
+    var barH = 26, rowH = narrow ? 76 : 58, top = 4;
+    var H = top + COUNTRIES.length * rowH;
+
+    d3.select(host).select("svg").remove();
+    var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img");
+    svg.append("title").text("Imposta di successione in Italia, Germania e Francia");
+    var g = svg.append("g").attr("transform", "translate(0," + top + ")");
+
+    var rows = g.selectAll("g.row").data(COUNTRIES.map(function (c) { return c.k; })).join("g").attr("class", "row mark")
+      .attr("transform", function (d, i) { return "translate(0," + i * rowH + ")"; });
+    var by = narrow ? 22 : 0;
+    rows.append("text").attr("class", "country").attr("x", 0).attr("y", narrow ? 14 : barH / 2).attr("dy", narrow ? 0 : "0.35em").text(function (d) { return d; });
+    rows.append("rect").attr("class", "track").attr("x", left).attr("y", by).attr("height", barH).attr("rx", 2).style("fill", "var(--grey-5)").style("opacity", 0.55);
+    rows.append("path").attr("class", "bar").style("fill", function (d) { return d === "Italia" ? "var(--red)" : "var(--blue)"; });
+    rows.append("text").attr("class", "val-label").attr("y", by + barH / 2).attr("dy", "0.35em");
+    rows.append("text").attr("class", "country-sub").attr("x", left).attr("y", by + barH + 16);
+    rows.append("rect").attr("class", "hit").attr("x", 0).attr("y", -4).attr("width", W).attr("height", rowH - 6)
+      .on("pointermove pointerdown", function (ev, k) { activate(k, ev); })
+      .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clearActive(); } });
+
+    var last = null;
+    function activate(k, ev) {
+      var r = last.find(function (o) { return o.k === k; });
+      rows.classed("is-dimmed", function (d) { return d !== k; });
+      var pt = d3.pointer(ev, host);
+      tip.show(R.tipHTML({
+        title: k, value: euroShort(r.tot), unit: "di imposta in totale",
+        rows: [["Per ciascun erede", euroShort(r.per)], ["Quota dell'eredità", fmt(r.eff * 100, 1) + "%"], ["Parte per erede", euroShort(r.share)]],
+        note: "Regola: " + r.desc
+      }), pt[0], pt[1]);
+    }
+    clearActive = function () { rows.classed("is-dimmed", false); };
+
+    draw = function (anim) {
+      var res = compute(); last = res;
+      // scala: quota dell'eredità pagata in imposta, 0 - 60%
+      var maxEff = d3.max(res, function (r) { return r.eff; });
+      var dom = maxEff > 0.4 ? 0.6 : maxEff > 0.2 ? 0.4 : 0.2;
+      var x = d3.scaleLinear().domain([0, dom]).range([0, W - left - right - (narrow ? 0 : 0)]);
+      var labRoom = 150;
+      rows.select(".track").attr("width", x(dom));
+      rows.each(function (k) {
+        var r = res.find(function (o) { return o.k === k; });
+        var row = d3.select(this), bw = Math.max(r.tot > 0 ? 2 : 0, x(r.eff));
+        var b = row.select(".bar"), pathFn = function (w) { return R.barPathH(left, by, w, barH, 2); };
+        if (anim === "pre") b.attr("d", pathFn(0));
+        else if (anim && !R.reduced) b.transition().duration(anim === "play" ? R.DUR : 350).ease(R.EASE)
+          .attrTween("d", function () { var cur = this.__w || 0, i = d3.interpolateNumber(cur, bw), node = this; return function (t) { node.__w = i(t); return pathFn(i(t)); }; });
+        else { b.attr("d", pathFn(bw)); }
+        this.querySelector(".bar").__w = anim === "pre" ? 0 : (anim ? this.querySelector(".bar").__w : bw);
+        var txt = euroShort(r.tot) + " · " + fmt(r.eff * 100, 1) + "%";
+        var inside = bw > txt.length * 7 + 16;
+        row.select(".val-label").text(txt)
+          .attr("x", inside ? left + bw - 8 : left + bw + 8).attr("text-anchor", inside ? "end" : "start")
+          .style("fill", inside ? "var(--on-dark)" : "var(--ink)");
+        row.select(".country-sub").text(r.desc);
+      });
+      svg.attr("aria-label", res.map(function (r) { return r.k + ": " + euroShort(r.tot) + " di imposta"; }).join("; "));
+    };
+    update(phase === "pre" ? "pre" : phase === "play" ? "play" : false);
+  });
+  update(false);
+})();
+</script>
+</body>
+</html>

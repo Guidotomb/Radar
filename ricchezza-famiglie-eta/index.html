@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Famiglie e ricchezza per età – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+  .r-pills { display: flex; gap: 6px; flex-wrap: wrap; margin: 22px 0 0; }
+  .r-pill { font: 600 13px var(--sans); padding: 6px 14px; border-radius: 999px; border: 1px solid var(--rule);
+    background: transparent; color: var(--ink); cursor: pointer; }
+  .r-pill[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .seg-val { font-size: 13px; font-weight: 700; }
+  .grp-name { font-size: 12px; font-weight: 600; fill: var(--ink); }
+  .bar-name { font-size: 13px; font-weight: 600; fill: var(--ink); }
+  .bar-sub { font-size: 12px; fill: var(--ink-2); }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Agli over 65 un terzo della ricchezza, ai giovani il 4%</h1>
+    <p class="r-sub">Famiglie italiane per età del capofamiglia: quanto pesano sul totale delle famiglie e quanta parte della ricchezza netta possiedono</p>
+  </header>
+
+  <div class="r-big" id="big" aria-hidden="true">
+    <span><span class="r-big__num" id="big-num">&nbsp;</span><span class="r-big__unit">%</span></span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <div class="r-pills" role="group" aria-label="Anno">
+    <button class="r-pill" data-year="1991" aria-pressed="false">1991</button>
+    <button class="r-pill" data-year="2022" aria-pressed="true">2022</button>
+  </div>
+
+  <figure class="r-chart" id="chart" style="margin-top:18px"></figure>
+  <p class="r-note" id="note"></p>
+
+  <footer class="r-foot">
+    <span>Fonte: Banca d'Italia, Indagine sui bilanci delle famiglie; Questioni di economia e finanza n. 1088 (2026)</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var COL = { "Under 35": "var(--red-3)", "Da 35 a 65 anni": "var(--grey-5)", "Over 65": "var(--blue-2)" };
+  var TXT = { "Under 35": "var(--on-dark)", "Da 35 a 65 anni": "var(--on-light)", "Over 65": "var(--on-dark)" };
+
+  R.loadCSV("../data/ricchezza-famiglie-eta.csv").then(function (rows) {
+    var data = rows.map(function (r) {
+      return { year: +r["Anno"], cls: r["Classe"], fam: R.num(r["Famiglie (%)"]), wealth: R.num(r["Ricchezza (%)"]), circa: /s/i.test(r["Circa"] || "") };
+    });
+    var years = Array.from(new Set(data.map(function (d) { return d.year; }))).sort();
+    var classes = ["Under 35", "Da 35 a 65 anni", "Over 65"];
+    function get(y) { return classes.map(function (c) { return data.find(function (d) { return d.year === y && d.cls === c; }); }); }
+    var y0 = years[0], y1 = years[years.length - 1];
+    var o0 = get(y0)[2], o1 = get(y1)[2], u0 = get(y0)[0], u1 = get(y1)[0];
+    function pc(d, k) { return (d.circa && (k === "wealth" || d.cls !== "Under 35") ? "circa " : "") + fmt(d[k], 0) + "%"; }
+
+    var bigNum = d3.select("#big-num");
+    d3.select("#big-label").text("della ricchezza nel " + y1 + " appartiene alle famiglie con capofamiglia over 65, che sono il " +
+      fmt(o1.fam, 0) + "% delle famiglie. Nel " + y0 + " ne avevano circa il " + fmt(o0.wealth, 0) + "%");
+    var bf = function (v) { return fmt(v, 0); };
+    if (R.reduced) bigNum.text(bf(o1.wealth));
+    else { bigNum.text(bf(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, o1.wealth, bf, "play"); }); }
+
+    d3.select("#note").text("Ricchezza netta: case, terreni, attività finanziarie e aziende, meno i debiti. Nel " + y0 +
+      " la quota di famiglie e di ricchezza degli over 65 è ricavata dallo studio, che indica un aumento di circa 5 punti per le famiglie e una quota di ricchezza quasi raddoppiata.");
+
+    var current = y1;
+    var host = document.getElementById("chart");
+    var tip = R.tooltip(host);
+    var clearActive = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clearActive(); });
+    var redraw;
+
+    d3.selectAll(".r-pill").on("click", function () {
+      current = +this.getAttribute("data-year");
+      d3.selectAll(".r-pill").attr("aria-pressed", function () { return +this.getAttribute("data-year") === current ? "true" : "false"; });
+      tip.hide();
+      redraw("switch");
+    });
+
+    var state = {};
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var left = narrow ? 0 : 96;
+      var topLab = 24, barH = narrow ? 40 : 46, ribH = narrow ? 70 : 84;
+      var yTop = topLab + (narrow ? 26 : 0), yBot = yTop + barH + ribH;
+      var below = narrow ? 50 : 30;
+      var H = yBot + barH + below;
+      var x = d3.scaleLinear().domain([0, 100]).range([left, W]);
+      var gapPx = 2;
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img");
+      svg.append("title").text("Quota di famiglie e di ricchezza per età del capofamiglia");
+
+      // nomi delle due barre
+      if (!narrow) {
+        svg.append("text").attr("class", "bar-name").attr("x", 0).attr("y", yTop + barH / 2 - 2).text("Famiglie");
+        svg.append("text").attr("class", "bar-sub").attr("x", 0).attr("y", yTop + barH / 2 + 14).text("quota sul totale");
+        svg.append("text").attr("class", "bar-name").attr("x", 0).attr("y", yBot + barH / 2 - 2).text("Ricchezza");
+        svg.append("text").attr("class", "bar-sub").attr("x", 0).attr("y", yBot + barH / 2 + 14).text("quota posseduta");
+      } else {
+        svg.append("text").attr("class", "bar-sub").attr("x", 0).attr("y", 12).text("In alto le famiglie, in basso la ricchezza");
+        
+      }
+
+      var gRib = svg.append("g"), gTop = svg.append("g"), gBot = svg.append("g"), gLab = svg.append("g");
+
+      function layout(y) {
+        var d = get(y), a = 0, b = 0;
+        return d.map(function (s) {
+          var o = { d: s, fa: a, fb: a + s.fam, wa: b, wb: b + s.wealth };
+          a += s.fam; b += s.wealth; return o;
+        });
+      }
+      function segX(a, b, i, n) { return [x(a) + (i ? gapPx / 2 : 0), x(b) - (i < n - 1 ? gapPx / 2 : 0)]; }
+      function ribbonPath(o, i) {
+        var t = segX(o.fa, o.fb, i, 3), bt = segX(o.wa, o.wb, i, 3);
+        var yt = yTop + barH, yb = yBot, ym = (yt + yb) / 2;
+        return "M" + t[0] + "," + yt + "C" + t[0] + "," + ym + " " + bt[0] + "," + ym + " " + bt[0] + "," + yb +
+          "L" + bt[1] + "," + yb + "C" + bt[1] + "," + ym + " " + t[1] + "," + ym + " " + t[1] + "," + yt + "Z";
+      }
+
+      function render(mode) {
+        var L = layout(current), dur = mode === "switch" && !R.reduced ? R.DUR : 0;
+        var tr = function (s) { return dur ? s.transition().duration(dur).ease(R.EASE) : s; };
+
+        var rib = gRib.selectAll("path").data(L, function (o) { return o.d.cls; }).join("path")
+          .attr("class", "mark").style("fill", function (o) { return COL[o.d.cls]; }).style("opacity", 0.38);
+        tr(rib).attr("d", ribbonPath);
+
+        function bars(g, key0, key1, yy) {
+          var s = g.selectAll("rect").data(L, function (o) { return o.d.cls; }).join("rect")
+            .attr("class", "mark").attr("y", yy).attr("height", barH).attr("rx", 2)
+            .style("fill", function (o) { return COL[o.d.cls]; });
+          tr(s).attr("x", function (o, i) { return segX(o[key0], o[key1], i, 3)[0]; })
+            .attr("width", function (o, i) { var p = segX(o[key0], o[key1], i, 3); return Math.max(0, p[1] - p[0]); });
+          return s;
+        }
+        var top = bars(gTop, "fa", "fb", yTop), bot = bars(gBot, "wa", "wb", yBot);
+
+        // etichette valori: dentro se c'è spazio, altrimenti fuori
+        gLab.selectAll("*").remove();
+        L.forEach(function (o, i) {
+          [["fa", "fb", "fam", yTop], ["wa", "wb", "wealth", yBot]].forEach(function (k, j) {
+            var p = segX(o[k[0]], o[k[1]], i, 3), wpx = p[1] - p[0];
+            var txt = pc(o.d, k[2]);
+            var inside = wpx > (txt.length * 7.5 + 12);
+            var t = gLab.append("text").attr("class", "seg-val").attr("x", inside ? p[0] + 8 : p[0])
+              .attr("y", inside ? k[3] + barH / 2 : (j === 0 ? k[3] - 6 : k[3] + barH + 15))
+              .attr("dy", inside ? "0.35em" : null)
+              .style("fill", inside ? TXT[o.d.cls] : "var(--ink)").text(txt);
+            if (dur) t.style("opacity", 0).transition().delay(dur * 0.8).duration(200).style("opacity", 1);
+          });
+          // nome del gruppo sopra la barra famiglie
+          var p0 = segX(o.fa, o.fb, i, 3);
+          var outsideTop = (p0[1] - p0[0]) <= (pc(o.d, "fam").length * 7.5 + 12);
+          var gn = gLab.append("text").attr("class", "grp-name").attr("y", yTop - (outsideTop ? 22 : 8)).text(o.d.cls);
+          if (i === 0) gn.attr("x", p0[0]).attr("text-anchor", "start");
+          else if (i === 1) gn.attr("x", (p0[0] + p0[1]) / 2).attr("text-anchor", "middle");
+          else gn.attr("x", W).attr("text-anchor", "end");
+        });
+
+        svg.attr("aria-label", "Nel " + current + " le famiglie con capofamiglia over 65 sono " + pc(L[2].d, "fam") +
+          " del totale e possiedono " + pc(L[2].d, "wealth") + " della ricchezza; quelle under 35 sono " + pc(L[0].d, "fam") +
+          " e possiedono " + pc(L[0].d, "wealth") + ".");
+
+        // interazione
+        function activate(o, ev) {
+          var all = gRib.selectAll("path").merge(gTop.selectAll("rect")).merge(gBot.selectAll("rect"));
+          all.classed("is-dimmed", function (q) { return q.d.cls !== o.d.cls; });
+          var ratio = o.d.wealth / o.d.fam * 100;
+          var pt = d3.pointer(ev, host);
+          tip.show(R.tipHTML({
+            title: o.d.cls + " · " + current,
+            value: pc(o.d, "wealth"), unit: "della ricchezza",
+            rows: [["Quota di famiglie", pc(o.d, "fam")], ["Ricchezza media rispetto alla media", "circa " + fmt(Math.round(ratio / 5) * 5, 0) + "%"]],
+            note: ratio >= 100 ? "Famiglie più ricche della media" : "Famiglie più povere della media"
+          }), pt[0], pt[1]);
+        }
+        clearActive = function () {
+          gRib.selectAll("path").merge(gTop.selectAll("rect")).merge(gBot.selectAll("rect")).classed("is-dimmed", false);
+        };
+        [gRib.selectAll("path"), gTop.selectAll("rect"), gBot.selectAll("rect")].forEach(function (s) {
+          s.style("cursor", "pointer")
+            .on("pointermove pointerdown", function (ev, o) { activate(o, ev); })
+            .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clearActive(); } });
+        });
+
+        if (mode === "pre") { svg.style("opacity", 0); }
+        if (mode === "play") { svg.style("opacity", 0).transition().duration(R.DUR).style("opacity", 1); }
+      }
+      redraw = render;
+      render(phase === "static" ? "static" : phase);
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stessi studi, famiglie diverse – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+  .grp-head { font-size: 14px; font-weight: 600; fill: var(--ink); }
+  .grp-sub { font-size: 12px; fill: var(--ink-2); }
+  .row-name { font-size: 13px; fill: var(--ink); }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">A parità di studi, chi ha genitori istruiti ha 1,6 volte la ricchezza</h1>
+    <p class="r-sub">Ricchezza media dei figli di famiglie più avvantaggiate rispetto a quella dei figli di famiglie meno avvantaggiate, per generazione dei figli. Prima e dopo aver contato l'eredità che potrebbero ricevere dai genitori</p>
+  </header>
+
+  <div class="r-big" id="big" aria-hidden="true">
+    <span><span class="r-big__num" id="big-num">&nbsp;</span><span class="r-big__unit">volte</span></span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <figure class="r-chart" id="chart"></figure>
+  <div class="r-key">
+    <span><i class="sw sw--ring"></i>Senza eredità</span>
+    <span><i class="sw" style="border-radius:50%;background:var(--blue)"></i>Con l'eredità potenziale</span>
+  </div>
+  <p class="r-note">Istruiti: figli con almeno il diploma di scuola superiore; genitori istruiti quando almeno una delle due coppie di genitori (della persona e del partner) ha almeno la licenza media. Ricchezza misurata tra i 50 e i 55 anni dei figli.</p>
+
+  <footer class="r-foot">
+    <span>Fonte: Banca d'Italia, Questioni di economia e finanza n. 1088 (2026), su dati dell'Indagine sui bilanci delle famiglie 1993-2022</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var GROUPS = {
+    stessa: { head: "Stessi studi, famiglie diverse", sub: "Figli istruiti con genitori istruiti rispetto a figli istruiti con genitori non istruiti" },
+    estremi: { head: "Gli estremi", sub: "Figli istruiti con genitori istruiti rispetto a figli non istruiti con genitori non istruiti" }
+  };
+
+  R.loadCSV("../data/ricchezza-origine-familiare.csv").then(function (rows) {
+    var data = rows.map(function (r) {
+      return { grp: r["Confronto"], gen: r["Generazione dei figli"], a: R.num(r["Senza eredità"]), b: R.num(r["Con eredità"]) };
+    });
+    var keys = ["stessa", "estremi"];
+    var hl = data.filter(function (d) { return d.grp === "stessa"; }).slice(-1)[0];
+
+    var bigNum = d3.select("#big-num");
+    d3.select("#big-label").text("la ricchezza dei figli diplomati o laureati con genitori istruiti, rispetto a chi ha lo stesso titolo ma genitori non istruiti, una volta contata l'eredità");
+    var bf = function (v) { return fmt(v, 1); };
+    if (R.reduced) bigNum.text(bf(hl.b));
+    else { bigNum.text(bf(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, hl.b, bf, "play"); }); }
+
+    var host = document.getElementById("chart");
+    var tip = R.tooltip(host);
+    var clearActive = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clearActive(); });
+
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var left = narrow ? 56 : 128, right = 30;
+      var rowH = 34, headH = narrow ? 56 : 44, gapG = 26, axisH = 24;
+      var x = d3.scaleLinear().domain([1, 4]).range([left, W - right]);
+      var y = 0, layout = [];
+      keys.forEach(function (k, gi) {
+        var rowsK = data.filter(function (d) { return d.grp === k; });
+        layout.push({ k: k, y: y, rows: rowsK });
+        y += headH + rowsK.length * rowH + (gi < keys.length - 1 ? gapG : 0);
+      });
+      var H = y + axisH;
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "A parità di istruzione i figli di genitori istruiti hanno 1,6 volte la ricchezza degli altri, con l'eredità. Tra gli estremi il rapporto senza eredità sale da 2,3 a 3,5 volte; con l'eredità va da 2,2 a 2,5 volte.");
+      svg.append("title").text("Rapporti di ricchezza per origine familiare");
+
+      // griglia verticale e linea di parità
+      var ticks = [1, 2, 3, 4];
+      svg.append("g").selectAll("line").data(ticks).join("line")
+        .attr("x1", function (t) { return Math.round(x(t)) + 0.5; }).attr("x2", function (t) { return Math.round(x(t)) + 0.5; })
+        .attr("y1", 0).attr("y2", H - axisH)
+        .style("stroke", function (t) { return t === 1 ? "var(--ink-2)" : "var(--rule)"; })
+        .attr("stroke-dasharray", function (t) { return t === 1 ? "3 3" : null; });
+      svg.append("g").selectAll("text").data(ticks).join("text").attr("class", "tick-label")
+        .attr("x", function (t) { return x(t); }).attr("y", H - 6).attr("text-anchor", "middle")
+        .text(function (t) { return narrow ? (t === 4 ? "4 volte" : fmt(t, 0)) : (t === 1 ? "stessa ricchezza" : fmt(t, 0) + " volte"); })
+        .attr("text-anchor", function (t) { return !narrow && t === 1 ? "start" : "middle"; })
+        .attr("dx", function (t) { return !narrow && t === 1 ? -4 : 0; });
+
+      var marks = [];
+      layout.forEach(function (L, gi) {
+        var g = svg.append("g").attr("transform", "translate(0," + L.y + ")");
+        g.append("rect").attr("x", 0).attr("y", 0).attr("width", W).attr("height", headH - 6).style("fill", "var(--bg)");
+        g.append("text").attr("class", "grp-head").attr("x", 0).attr("y", 15).text(GROUPS[L.k].head);
+        g.append("text").attr("class", "grp-sub").attr("x", 0).attr("y", 33).text(GROUPS[L.k].sub).call(R.wrap, W - 10);
+        L.rows.forEach(function (d, i) {
+          var cy = headH + i * rowH + rowH / 2;
+          var isHL = d === hl;
+          var row = g.append("g").attr("class", "mark");
+          row.append("text").attr("class", "row-name").attr("x", 0).attr("y", cy).attr("dy", "0.35em").text(narrow ? d.gen.replace("19", "’") : "Nati nel " + d.gen);
+          var ln = row.append("line").attr("y1", cy).attr("y2", cy).style("stroke", "var(--grey-4)").attr("stroke-width", 2.5).attr("stroke-linecap", "round");
+          var ca = row.append("circle").attr("cy", cy).attr("r", 6).style("fill", "var(--bg)").style("stroke", "var(--blue)").attr("stroke-width", 2);
+          var cb = row.append("circle").attr("cy", cy).attr("r", 7).style("fill", isHL ? "var(--red)" : "var(--blue)").style("stroke", "var(--bg)").attr("stroke-width", 1.5);
+          var lb = row.append("text").attr("class", "val-label").attr("y", cy).attr("dy", "0.35em")
+            .text(fmt(d.b, 1)).style("fill", isHL ? "var(--red)" : null);
+          var la = row.append("text").attr("class", "val-label val-label--muted").attr("y", cy).attr("dy", "0.35em").text(fmt(d.a, 1));
+          var up = d.b >= d.a;
+          var delay = gi * 200 + i * 80;
+          R.enter(ln, phase, function (s) { s.attr("x1", x(d.a)).attr("x2", x(d.a)); }, function (s) { s.attr("x1", x(d.a)).attr("x2", x(d.b)); }, delay);
+          ca.attr("cx", x(d.a));
+          R.enter(cb, phase, function (s) { s.attr("cx", x(d.a)).style("opacity", 0); }, function (s) { s.attr("cx", x(d.b)).style("opacity", 1); }, delay);
+          // etichette: quella dell'eredità dal lato verso cui si muove il punto
+          lb.attr("x", up ? x(d.b) + 12 : x(d.b) - 12).attr("text-anchor", up ? "start" : "end");
+          la.attr("x", up ? x(d.a) - 11 : x(d.a) + 11).attr("text-anchor", up ? "end" : "start");
+          if (Math.abs(x(d.b) - x(d.a)) < 26) la.style("display", "none");
+          R.enter(lb, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, delay + R.DUR * 0.7);
+          marks.push({ row: row, d: d, y: L.y + cy, grp: L.k });
+          row.append("rect").attr("class", "hit").attr("x", 0).attr("y", cy - rowH / 2).attr("width", W).attr("height", rowH)
+            .on("pointermove pointerdown", function (ev) { activate(marks.find(function (m) { return m.d === d; }), ev); })
+            .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clearActive(); } });
+        });
+        if (L.k === "estremi") {
+          var last = L.rows[L.rows.length - 1];
+          var an = g.append("g").attr("class", "anno");
+          var cy2 = headH + (L.rows.length - 1) * rowH + rowH / 2;
+          var ax = (x(last.a) + x(last.b)) / 2;
+          an.append("line").attr("x1", ax).attr("x2", ax).attr("y1", cy2 + 6).attr("y2", cy2 + 22);
+          an.append("text").attr("x", ax).attr("y", cy2 + 34).attr("text-anchor", "middle")
+            .text("Con l'eredità la distanza si riduce").call(R.wrap, narrow ? 150 : 260);
+          R.enter(an, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 1.2);
+        }
+      });
+      // spazio per l'annotazione sotto l'ultima riga
+      svg.attr("height", H + 44);
+      svg.selectAll(".tick-label").attr("y", H + 38);
+
+      function activate(m, ev) {
+        marks.forEach(function (o) { o.row.classed("is-dimmed", o !== m); });
+        tip.show(R.tipHTML({
+          title: GROUPS[m.grp].head + " · nati nel " + m.d.gen,
+          value: fmt(m.d.b, 1), unit: "volte, con l'eredità",
+          rows: [["Senza eredità", fmt(m.d.a, 1) + " volte"]],
+          note: GROUPS[m.grp].sub
+        }), x(m.d.b), m.y);
+      }
+      clearActive = function () { marks.forEach(function (o) { o.row.classed("is-dimmed", false); }); };
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>
