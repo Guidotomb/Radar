@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Da farmaco per il diabete a fenomeno mondiale: la corsa dell'Ozempic – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+  .tl-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 22px 0 4px; }
+  .tl-chip {
+    appearance: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink-2);
+    background: var(--bg); border: 1px solid var(--grey-4); border-radius: 999px;
+    min-height: 34px; padding: 5px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tl-chip .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .tl-chip.is-on { border-color: var(--ink); color: var(--ink); }
+  .tl-chip:focus-visible, .tl-ev:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  .tl { position: relative; margin: 14px 0 0; padding: 0; list-style: none; }
+  .tl::before { content: ""; position: absolute; left: 107px; top: 6px; bottom: 6px; width: 1px; background: var(--grey-4); }
+  .tl-year { position: relative; font-family: var(--serif); font-size: 22px; font-weight: 700; color: var(--title); margin: 18px 0 6px; padding-left: 0; }
+  .tl-year:first-child { margin-top: 0; }
+  .tl-year span { background: var(--bg); padding-right: 8px; }
+  .tl-ev {
+    position: relative; display: grid; grid-template-columns: 96px 1fr; column-gap: 26px;
+    padding: 7px 0 9px; cursor: default; border-radius: 2px;
+    transition: opacity 250ms ease, transform 400ms ease;
+  }
+  .tl-ev .d { font-size: 12px; color: var(--ink-2); text-align: right; padding-top: 2px; font-variant-numeric: tabular-nums; }
+  .tl-ev .m { position: absolute; left: 102px; top: 11px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--bg); }
+  .tl-ev .h { font-size: 15px; font-weight: 700; line-height: 1.25; margin: 0; color: var(--ink); }
+  .tl-ev .t { font-size: 14px; line-height: 1.45; margin: 2px 0 0; color: var(--ink); max-width: 560px; }
+  .tl-ev .a { font-size: 11.5px; font-weight: 600; color: var(--ink-2); letter-spacing: .02em; text-transform: uppercase; margin: 0 0 1px; }
+  .tl-ev.is-em .h { color: var(--red); }
+  .tl-ev.is-em .m { width: 15px; height: 15px; left: 100px; top: 9px; }
+  .tl-ev.is-off { display: none; }
+  .tl.is-pre .tl-ev { opacity: 0; transform: translateY(8px); }
+  .tl .tl-ev.is-dimmed { opacity: .3; }
+
+  @media (max-width: 519px) {
+    .tl::before { left: 5px; }
+    .tl-ev { grid-template-columns: 1fr; padding-left: 22px; }
+    .tl-ev .d { text-align: left; padding-top: 0; }
+    .tl-ev .m { left: 0; top: 10px; }
+    .tl-ev.is-em .m { left: -2px; top: 8px; }
+    .tl-year { padding-left: 22px; font-size: 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .tl-ev { transition: none; } }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Da farmaco per il diabete a fenomeno mondiale: la corsa dell'Ozempic</h1>
+    <p class="r-sub">Le tappe di Ozempic, Wegovy e degli altri farmaci GLP&#8288;-&#8288;1, dagli Stati Uniti al resto del mondo</p>
+  </header>
+
+  <div class="tl-chips" id="chips" role="group" aria-label="Filtra per area"></div>
+  <ol class="tl is-pre" id="tl"></ol>
+
+  <footer class="r-foot">
+    <span>Fonte: Fda, Ema, Aifa, Iss, Casa Bianca, Kff, FAIR Health, Jama, Iqvia, Novo Nordisk, Bloomberg, Fortune</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar;
+  var AREAS = [
+    { k: "Stati Uniti", c: "var(--blue)" },
+    { k: "Mondo", c: "var(--grey-4)" },
+    { k: "Europa", c: "var(--grey-3)" },
+    { k: "Italia", c: "var(--grey-1)" }
+  ];
+  var colorOf = function (a) { var f = AREAS.find(function (x) { return x.k === a; }); return f ? f.c : "var(--grey-3)"; };
+  var host = document.querySelector(".radar");
+  var tip = R.tooltip(host);
+  var filter = "Tutto";
+
+  R.loadCSV("../data/glp1-ozempic-timeline.csv").then(function (rows) {
+    var ev = rows.map(function (r) {
+      return { date: r["Data"], label: r["Etichetta data"], area: r["Area"], title: r["Titolo"], text: r["Testo"], em: r["Evidenza"] === "1", src: r["Fonte"], year: r["Data"].slice(0, 4) };
+    });
+
+    // ---- filtri ----
+    var chips = d3.select("#chips");
+    var opts = [{ k: "Tutto", c: null }].concat(AREAS);
+    chips.selectAll("button").data(opts).join("button").attr("type", "button")
+      .attr("class", function (d) { return "tl-chip" + (d.k === filter ? " is-on" : ""); })
+      .attr("aria-pressed", function (d) { return d.k === filter ? "true" : "false"; })
+      .html(function (d) {
+        var n = d.k === "Tutto" ? ev.length : ev.filter(function (e) { return e.area === d.k; }).length;
+        return (d.c ? '<i class="dot" style="background:' + d.c + '"></i>' : "") + d.k + " · " + n;
+      })
+      .on("click", function (e, d) {
+        filter = d.k;
+        chips.selectAll("button").classed("is-on", function (o) { return o.k === filter; }).attr("aria-pressed", function (o) { return o.k === filter ? "true" : "false"; });
+        apply();
+      });
+
+    // ---- elenco per anno ----
+    var tl = d3.select("#tl");
+    var years = Array.from(new Set(ev.map(function (e) { return e.year; })));
+    years.forEach(function (y) {
+      tl.append("li").attr("class", "tl-year").attr("data-y", y).html("<span>" + y + "</span>");
+      ev.filter(function (e) { return e.year === y; }).forEach(function (e) {
+        var li = tl.append("li").datum(e).attr("class", "tl-ev" + (e.em ? " is-em" : "")).attr("tabindex", 0)
+          .attr("aria-label", e.label + ", " + e.area + ". " + e.title + ". " + e.text + ". Fonte: " + e.src);
+        li.append("div").attr("class", "d").text(e.label);
+        li.append("i").attr("class", "m").style("background", e.em ? "var(--red)" : colorOf(e.area));
+        var b = li.append("div");
+        b.append("p").attr("class", "a").text(e.area);
+        b.append("p").attr("class", "h").text(e.title);
+        b.append("p").attr("class", "t").text(e.text);
+      });
+    });
+
+    function apply() {
+      tl.selectAll(".tl-ev").classed("is-off", function (e) { return filter !== "Tutto" && e.area !== filter; });
+      tl.selectAll(".tl-year").style("display", function () {
+        var y = this.getAttribute("data-y");
+        var any = ev.some(function (e) { return e.year === y && (filter === "Tutto" || e.area === filter); });
+        return any ? null : "none";
+      });
+      tip.hide();
+      R.scheduleHeight();
+    }
+
+    // ---- interazione: evidenzia la tappa e mostra la fonte ----
+    var items = tl.selectAll(".tl-ev");
+    function show(el, e) {
+      items.classed("is-dimmed", function () { return this !== el; });
+      var hb = host.getBoundingClientRect(), b = el.getBoundingClientRect();
+      tip.show(R.tipHTML({ title: e.label, rows: [["Area", e.area]], note: "Fonte: " + e.src }),
+        Math.min(b.right - hb.left - 20, b.left - hb.left + 380), b.top - hb.top + 6);
+    }
+    function clear() { items.classed("is-dimmed", false); tip.hide(); }
+    items.on("pointerenter", function (ev2, e) { if (ev2.pointerType === "mouse") show(this, e); })
+         .on("pointerleave", function (ev2) { if (ev2.pointerType === "mouse") clear(); })
+         .on("click focus", function (ev2, e) { show(this, e); })
+         .on("blur", clear);
+    R.dismissOutside(host, clear);
+
+    // ---- comparsa al primo ingresso ----
+    var all = document.querySelectorAll(".tl-ev");
+    all.forEach(function (el, i) { el.style.transitionDelay = (R.reduced ? 0 : Math.min(i * 40, 800)) + "ms"; });
+    var tlNode = document.getElementById("tl");
+    var reveal = function () { tlNode.classList.remove("is-pre"); setTimeout(function () { all.forEach(function (el) { el.style.transitionDelay = ""; }); }, 1300); };
+    if (R.reduced) reveal(); else R.onFirstView(tlNode.querySelector(".tl-ev"), reveal);
+    R.scheduleHeight();
+  }).catch(function (e) { R.fail(document.getElementById("tl"), e); });
+})();
+</script>
+</body>
+</html>

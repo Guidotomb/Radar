@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Negli Stati Uniti i farmaci GLP&#8288;-&#8288;1 corrono di più tra i giovani – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+  .row-label { font-size: 13px; fill: var(--ink); }
+  .row-label--em { font-weight: 700; }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Negli Stati Uniti i farmaci GLP&#8288;-&#8288;1 corrono di più tra i giovani</h1>
+    <p class="r-sub">Crescita dell'uso di Ozempic, Wegovy, Mounjaro e degli altri farmaci della stessa famiglia</p>
+  </header>
+
+  <div class="r-big" id="big" aria-hidden="true">
+    <span class="r-big__num">+<span id="big-num">&nbsp;</span><span class="r-big__unit">%</span></span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <figure class="r-chart" id="adulti">
+    <p class="r-chart__head">Gli adulti, dal 2019 al 2024</p>
+    <p class="r-chart__sub">Crescita della quota di assicurati con almeno una prescrizione, per età</p>
+  </figure>
+
+  <figure class="r-chart" id="giovani">
+    <p class="r-chart__head">I giovani, dal 2020 al 2023</p>
+    <p class="r-chart__sub">Crescita del numero di ragazzi e giovani che ricevono il farmaco ogni mese</p>
+  </figure>
+
+  <p class="r-note">I due grafici vengono da fonti diverse: il primo conta gli adulti con un'assicurazione privata, il secondo le dispensazioni in farmacia.</p>
+
+  <footer class="r-foot">
+    <span>Fonte: FAIR Health, Obesity and GLP-1 Drugs (2025); Lee e altri, Jama (2024), su dati Iqvia</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var f0 = function (v) { return fmt(v, 0); };
+
+  R.loadCSV("../data/glp1-usa-crescita.csv").then(function (rows) {
+    var data = rows.map(function (r) {
+      return { p: r["Pannello"], g: r["Gruppo"], a: R.num(r["Inizio"]), b: R.num(r["Fine"]), c: R.num(r["Crescita"]), u: r["Unita"], em: r["Evidenza"] === "1" };
+    });
+    var max = d3.max(data, function (d) { return d.c; });
+    var tot = data.find(function (d) { return d.g === "Totale 12-25 anni"; });
+    var all = data.find(function (d) { return d.g === "Tutti gli adulti"; });
+
+    // ---- Big number ----
+    var times = tot.b / tot.a;
+    d3.select("#big-label").text("i ragazzi tra 12 e 25 anni in cura ogni mese dal 2020 al 2023: quasi " +
+      (["", "una", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci"][Math.round(times)] || f0(Math.round(times))) + " volte tanti. Tra tutti gli adulti, dal 2019 al 2024, +" + f0(all.c) + "%");
+    var bn = d3.select("#big-num");
+    if (R.reduced) bn.text(f0(tot.c));
+    else { bn.text(f0(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bn, tot.c, f0, "play"); }); }
+
+    function panel(id, key, periodo) {
+      var host = document.getElementById(id);
+      var tip = R.tooltip(host);
+      var rowsD = data.filter(function (d) { return d.p === key; });
+      var marks;
+      R.dismissOutside(host, function () { tip.hide(); marks && marks.classed("is-dimmed", false); });
+
+      R.responsive(host, function (W, phase) {
+        var narrow = R.isNarrow(W);
+        var m = { top: 4, right: 52, bottom: 22, left: narrow ? 132 : 178 };
+        var bh = narrow ? 18 : 20, gap = narrow ? 10 : 11;
+        var H = m.top + rowsD.length * (bh + gap) - gap + m.bottom;
+        var w = W - m.left - m.right;
+        var x = d3.scaleLinear().domain([0, 700]).range([0, w]);
+        var ticks = narrow ? [0, 300, 600] : [0, 100, 200, 300, 400, 500, 600, 700];
+
+        d3.select(host).select("svg").remove();
+        var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+          .attr("aria-label", rowsD.map(function (d) { return d.g + ": +" + f0(d.c) + "%"; }).join(", "));
+        svg.append("title").text("Crescita percentuale, " + periodo);
+        var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+
+        g.append("g").attr("class", "grid").selectAll("line").data(ticks).join("line")
+          .attr("x1", function (d) { return Math.round(x(d)) + 0.5; }).attr("x2", function (d) { return Math.round(x(d)) + 0.5; })
+          .attr("y1", 0).attr("y2", H - m.top - m.bottom + 2)
+          .attr("class", function (d) { return d === 0 ? "baseline" : null; });
+        g.append("g").selectAll("text").data(ticks).join("text").attr("class", "tick-label")
+          .attr("x", function (d) { return x(d); }).attr("y", H - m.top - 4).attr("text-anchor", "middle")
+          .text(function (d) { return (d ? "+" : "") + f0(d) + "%"; });
+
+        var yOf = function (i) { return i * (bh + gap); };
+        g.selectAll("text.row-label").data(rowsD).join("text")
+          .attr("class", function (d) { return "row-label" + (d.em || /^Tutti|^Totale/.test(d.g) ? " row-label--em" : ""); })
+          .attr("x", -10).attr("y", function (d, i) { return yOf(i) + bh / 2 + 4; }).attr("text-anchor", "end")
+          .text(function (d) { return narrow ? d.g.replace("Giovani donne", "Donne").replace("Giovani uomini", "Uomini").replace(" anni", "") : d.g; });
+
+        marks = g.selectAll("path.mark").data(rowsD).join("path").attr("class", "mark")
+          .style("fill", function (d) { return d.em ? "var(--red)" : (/^Tutti|^Totale/.test(d.g) ? "var(--blue-1)" : "var(--blue)"); });
+        var labels = g.selectAll("text.val-label").data(rowsD).join("text").attr("class", "val-label")
+          .attr("y", function (d, i) { return yOf(i) + bh / 2 + 4; });
+        R.enter(marks, phase,
+          function (s) { s.attr("d", function (d, i) { return R.barPathH(0, yOf(i), 0, bh, 2); }); },
+          function (s) { s.attr("d", function (d, i) { return R.barPathH(0, yOf(i), x(d.c), bh, 2); }); });
+        R.enter(labels, phase,
+          function (s) { s.attr("x", 6).style("opacity", 0).text(function (d) { return "+" + f0(d.c) + "%"; }); },
+          function (s) { s.attr("x", function (d) { return x(d.c) + 6; }).style("opacity", 1); });
+
+        function tipFor(d) {
+          var pctUnit = d.u.indexOf("%") === 0;
+          var start = pctUnit ? fmt(d.a, 2) + "%" : f0(d.a);
+          var end = pctUnit ? fmt(d.b, 2) + "%" : f0(d.b);
+          return R.tipHTML({
+            title: d.g, value: "+" + fmt(d.c, 1) + "%", unit: periodo,
+            rows: [[pctUnit ? "Assicurati in cura, inizio" : "Al mese, 2020", start],
+                   [pctUnit ? "Assicurati in cura, fine" : "Al mese, 2023", end]],
+            note: pctUnit ? "Quota degli adulti con un'assicurazione privata che hanno avuto almeno una prescrizione nell'anno. La crescita è calcolata da FAIR Health sui valori non arrotondati"
+                          : "Numero mensile di ragazzi e giovani a cui il farmaco è stato dispensato in farmacia"
+          });
+        }
+        var hits = g.selectAll("rect.hit").data(rowsD).join("rect").attr("class", "hit")
+          .attr("x", -m.left).attr("width", W).attr("y", function (d, i) { return yOf(i) - gap / 2; }).attr("height", bh + gap);
+        hits.on("pointerenter pointermove pointerdown", function (ev, d) {
+          marks.classed("is-dimmed", function (o) { return o !== d; });
+          var p = d3.pointer(ev, host);
+          tip.show(tipFor(d), p[0], p[1]);
+        }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); marks.classed("is-dimmed", false); } });
+      });
+    }
+    panel("adulti", "adulti", "2019-2024");
+    panel("giovani", "giovani", "2020-2023");
+  }).catch(function (e) { R.fail(document.getElementById("adulti"), e); });
+})();
+</script>
+</body>
+</html>

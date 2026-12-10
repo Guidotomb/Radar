@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le ragazze pesano meno, ma si vedono più grasse – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+  .pp-tabs { display: inline-flex; gap: 0; margin: 0 0 14px; border: 1px solid var(--grey-4); border-radius: 2px; }
+  .pp-tab {
+    appearance: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink-2);
+    background: var(--bg); border: 0; min-height: 34px; padding: 6px 14px; cursor: pointer;
+  }
+  .pp-tab + .pp-tab { border-left: 1px solid var(--grey-4); }
+  .pp-tab.is-on { background: var(--ink); color: var(--bg); }
+  .pp-tab:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .cell-val { font-size: 12.5px; font-weight: 600; pointer-events: none; }
+  .row-label { font-size: 12.5px; fill: var(--ink); }
+  .col-label { font-size: 12px; fill: var(--ink-2); }
+  .grid-title { font-size: 13px; font-weight: 700; fill: var(--ink); }
+  .scale-bar { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-2); margin: 10px 0 0; flex-wrap: wrap; }
+  .scale-bar i { display: inline-block; width: 22px; height: 10px; }
+  .scale-bar .steps { display: inline-flex; gap: 2px; }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Le ragazze pesano meno, ma si vedono più grasse</h1>
+    <p class="r-sub">Adolescenti italiani tra 11 e 17 anni: chi è davvero in sovrappeso e chi si sente grasso. Valori percentuali, 2022</p>
+  </header>
+
+  <div class="r-big" id="big" aria-hidden="true">
+    <span class="r-big__num"><span id="big-num">&nbsp;</span><span class="r-big__unit">%</span></span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <figure class="r-chart" id="conf">
+    <p class="r-chart__head">Peso reale e peso percepito</p>
+    <p class="r-chart__sub">Quota in sovrappeso o obesi e quota che si sente grasso o troppo grasso</p>
+    <div class="pp-tabs" role="tablist" aria-label="Scegli il confronto">
+      <button class="pp-tab is-on" role="tab" aria-selected="true" data-k="sesso">Per sesso</button>
+      <button class="pp-tab" role="tab" aria-selected="false" data-k="eta">Per età</button>
+    </div>
+  </figure>
+
+  <figure class="r-chart" id="heat">
+    <p class="r-chart__head">Quanti si sentono grassi, a seconda del peso reale</p>
+    <p class="r-chart__sub">Su 100 ragazzi di ogni gruppo, quanti dicono di sentirsi grassi o troppo grassi</p>
+    <div class="scale-bar" id="scale"></div>
+  </figure>
+
+  <p class="r-note">Peso e altezza sono dichiarati dai ragazzi. Sovrappeso e obesità sono calcolati con le soglie internazionali per età e sesso (IOTF).</p>
+
+  <footer class="r-foot">
+    <span>Fonte: Istituto superiore di sanità, sorveglianza HBSC 2022; Ciardullo e altri, Italian Journal of Pediatrics, 2026</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var f1 = function (v) { return fmt(v, 1); };
+
+  Promise.all([R.loadCSV("../data/glp1-peso-percezione-confronto.csv"), R.loadCSV("../data/glp1-peso-percezione-classi.csv")]).then(function (res) {
+    var conf = res[0].map(function (r) {
+      return { g: r["Gruppo"], t: r["Tipo"], real: R.num(r["In sovrappeso o obesi"]), perc: R.num(r["Si sentono grassi o troppo grassi"]) };
+    });
+    var ETA = ["11 anni", "13 anni", "15 anni", "17 anni"];
+    var classi = [];
+    res[1].forEach(function (r) {
+      ETA.forEach(function (e) { classi.push({ s: r["Sesso"], c: r["Peso reale"], e: e, v: R.num(r[e]) }); });
+    });
+
+    // ---- Big number: ragazze normopeso di 15 anni che si sentono grasse ----
+    var bigD = classi.find(function (d) { return d.s === "Ragazze" && d.c === "Normopeso" && d.e === "15 anni"; });
+    var bigM = classi.find(function (d) { return d.s === "Ragazzi" && d.c === "Normopeso" && d.e === "15 anni"; });
+    d3.select("#big-label").text("delle ragazze normopeso di 15 anni si sente grassa. Tra i ragazzi normopeso della stessa età è il " + fmt(bigM.v, 0) + "%");
+    var bn = d3.select("#big-num"), f0 = function (v) { return fmt(v, 0); };
+    if (R.reduced) bn.text(f0(bigD.v));
+    else { bn.text(f0(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bn, bigD.v, f0, "play"); }); }
+
+    // ================= Confronto peso reale / percepito =================
+    var host = document.getElementById("conf");
+    var tip = R.tooltip(host);
+    var mode = "sesso";
+    var clear = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+    d3.selectAll(".pp-tab").on("click", function () {
+      mode = this.getAttribute("data-k");
+      d3.selectAll(".pp-tab").classed("is-on", false).attr("aria-selected", "false");
+      d3.select(this).classed("is-on", true).attr("aria-selected", "true");
+      tip.hide(); clear();
+      drawConf(Math.floor(host.getBoundingClientRect().width), "play");
+      R.scheduleHeight();
+    });
+
+    function colorOf(d, k) {
+      if (k === "real") return "var(--grey-3)";
+      return d.g === "Ragazze" ? "var(--red)" : "var(--blue)";
+    }
+
+    function drawConf(W, phase) {
+      var data = conf.filter(function (d) { return d.t === mode; });
+      var narrow = R.isNarrow(W);
+      var m = { top: 26, right: 44, bottom: 6, left: narrow ? 70 : 92 };
+      var bh = narrow ? 15 : 17, inner = 3, groupGap = narrow ? 16 : 18;
+      var gh = bh * 2 + inner;
+      var H = m.top + data.length * gh + (data.length - 1) * groupGap + m.bottom;
+      var w = W - m.left - m.right;
+      var x = d3.scaleLinear().domain([0, 40]).range([0, w]);
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", data.map(function (d) {
+          return d.g + ": " + f1(d.real) + "% in sovrappeso o obesi, " + f1(d.perc) + "% si sente grasso";
+        }).join(". "));
+      svg.append("title").text("Peso reale e peso percepito degli adolescenti italiani, " + (mode === "sesso" ? "per sesso" : "per età"));
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+
+      // chiave diretta in alto
+      var key = svg.append("g").attr("transform", "translate(" + m.left + ",12)");
+      var k1 = key.append("g");
+      k1.append("rect").attr("width", 10).attr("height", 10).attr("y", -9).attr("rx", 2).style("fill", "var(--grey-3)");
+      k1.append("text").attr("class", "series-label--sub").attr("x", 15).text("In sovrappeso o obesi");
+      var k2 = key.append("g").attr("transform", "translate(" + (narrow ? 150 : 170) + ",0)");
+      k2.append("rect").attr("width", 10).attr("height", 10).attr("y", -9).attr("rx", 2).style("fill", "var(--blue)");
+      k2.append("text").attr("class", "series-label--sub").attr("x", 15).text("Si sentono grassi");
+
+      var grid = [0, 10, 20, 30, 40];
+      g.append("g").attr("class", "grid").selectAll("line").data(grid).join("line")
+        .attr("x1", function (d) { return Math.round(x(d)) + 0.5; }).attr("x2", function (d) { return Math.round(x(d)) + 0.5; })
+        .attr("y1", -4).attr("y2", H - m.top - m.bottom)
+        .attr("class", function (d) { return d === 0 ? "baseline" : null; });
+
+      var rows = g.selectAll("g.row").data(data).join("g").attr("class", "row")
+        .attr("transform", function (d, i) { return "translate(0," + (i * (gh + groupGap)) + ")"; });
+      rows.append("text").attr("class", "row-label").attr("x", -10).attr("y", gh / 2 + 4).attr("text-anchor", "end")
+        .style("font-weight", 600).text(function (d) { return d.g; });
+
+      var bars = [];
+      data.forEach(function (d, i) {
+        bars.push({ d: d, k: "real", v: d.real, y: i * (gh + groupGap) });
+        bars.push({ d: d, k: "perc", v: d.perc, y: i * (gh + groupGap) + bh + inner });
+      });
+      var marks = g.selectAll("path.mark").data(bars).join("path").attr("class", "mark")
+        .style("fill", function (b) { return colorOf(b.d, b.k); });
+      var labels = g.selectAll("text.val-label").data(bars).join("text").attr("class", "val-label")
+        .attr("y", function (b) { return b.y + bh / 2 + 4; });
+
+      R.enter(marks, phase,
+        function (s) { s.attr("d", function (b) { return R.barPathH(0, b.y, 0, bh, 2); }); },
+        function (s) { s.attr("d", function (b) { return R.barPathH(0, b.y, x(b.v), bh, 2); }); });
+      R.enter(labels, phase,
+        function (s) { s.attr("x", 6).style("opacity", 0).text(function (b) { return f1(b.v) + "%"; }); },
+        function (s) { s.attr("x", function (b) { return x(b.v) + 6; }).style("opacity", 1); });
+
+      function tipFor(d) {
+        var diff = d.perc - d.real;
+        return R.tipHTML({
+          title: d.g, value: f1(d.perc) + "%", unit: "si sente grasso",
+          rows: [["In sovrappeso o obesi", f1(d.real) + "%"], ["Differenza", (diff >= 0 ? "+" : "−") + f1(Math.abs(diff)) + " punti"]]
+        });
+      }
+      var hits = g.selectAll("rect.hit").data(data).join("rect").attr("class", "hit")
+        .attr("x", -m.left).attr("width", W).attr("y", function (d, i) { return i * (gh + groupGap) - groupGap / 2; })
+        .attr("height", gh + groupGap);
+      clear = function () { marks.classed("is-dimmed", false); };
+      hits.on("pointerenter pointermove pointerdown", function (ev, d) {
+        marks.classed("is-dimmed", function (b) { return b.d !== d; });
+        var p = d3.pointer(ev, host);
+        tip.show(tipFor(d), p[0], p[1]);
+      }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+
+    }
+    R.responsive(host, drawConf);
+
+    // ================= Heatmap =================
+    var hh = document.getElementById("heat");
+    var tip2 = R.tooltip(hh);
+    var CLS = ["Sottopeso", "Normopeso", "Sovrappeso", "Obesi"];
+    var SESSI = ["Ragazzi", "Ragazze"];
+    var steps = [0, 20, 40, 60, 80];
+    var palette = ["var(--blue-5)", "var(--blue-4)", "var(--blue-3)", "var(--blue-2)", "var(--blue-1)"];
+    var textOnLight = ["#1a1a1a", "#1a1a1a", "#ffffff", "#ffffff", "#ffffff"];
+    var textOnDark = ["#ffffff", "#ffffff", "#ffffff", "#121212", "#121212"];
+    function textOf(v) { return (document.documentElement.getAttribute("data-theme") === "dark" ? textOnDark : textOnLight)[stepOf(v)]; }
+    function stepOf(v) { var i = 0; steps.forEach(function (s, j) { if (v >= s) i = j; }); return i; }
+    d3.select("#scale").html('<span>Si sente grasso:</span><span class="steps">' +
+      palette.map(function (c, i) { return '<i style="background:' + c + '" title="' + steps[i] + '%"></i>'; }).join("") +
+      '</span><span>da meno del 20% a oltre l\'80%</span>');
+    // se il tema cambia dopo il disegno (messaggio del CMS), ricolora i numeri nelle celle
+    new MutationObserver(function () { d3.select(hh).selectAll("text.cell-val").style("fill", function (d) { return textOf(d.v); }); })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    R.dismissOutside(hh, function () { tip2.hide(); cells && cells.classed("is-dimmed", false); });
+    var cells;
+
+    R.responsive(hh, function (W, phase) {
+      var narrow = W < 560;
+      var labW = narrow ? 82 : 88;
+      var gw = narrow ? W - labW : (W - labW - 24) / 2;
+      var cellW = gw / 4, cellH = narrow ? 34 : 38, headH = 40;
+      var gridH = headH + CLS.length * cellH;
+      var H = narrow ? gridH * 2 + 20 : gridH;
+      d3.select(hh).select("svg").remove();
+      var svg = d3.select(hh).insert("svg", ".scale-bar").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Tabella a colori: tra i ragazzi normopeso si sente grasso circa il 10-13%, tra le ragazze normopeso dal " +
+          f1(21.8) + "% a 11 anni a circa un terzo dai 15 anni. Tra i ragazzi obesi si sente grasso fino all'86%, tra le ragazze obese fino al 94%.");
+      svg.append("title").text("Quota di adolescenti che si sente grasso, per peso reale, sesso ed età");
+
+      var all = [];
+      SESSI.forEach(function (s, si) {
+        var ox = narrow ? labW : labW + si * (gw + 24);
+        var oy = narrow ? si * (gridH + 20) : 0;
+        var gg = svg.append("g").attr("transform", "translate(" + ox + "," + oy + ")");
+        gg.append("text").attr("class", "grid-title").attr("x", 0).attr("y", 13).text(s);
+        gg.selectAll("text.col-label").data(ETA).join("text").attr("class", "col-label")
+          .attr("x", function (e, i) { return i * cellW + cellW / 2; }).attr("y", headH - 8).attr("text-anchor", "middle")
+          .text(function (e) { return e; });
+        if (si === 0 || narrow) {
+          svg.append("g").attr("transform", "translate(0," + oy + ")").selectAll("text").data(CLS).join("text")
+            .attr("class", "row-label").attr("x", 0).attr("y", function (c, i) { return headH + i * cellH + cellH / 2 + 4; })
+            .text(function (c) { return c; });
+        }
+        var data = classi.filter(function (d) { return d.s === s; });
+        data.forEach(function (d) {
+          d.cx = ox + ETA.indexOf(d.e) * cellW; d.cy = oy + headH + CLS.indexOf(d.c) * cellH;
+          d.gx = ETA.indexOf(d.e) * cellW; d.gy = headH + CLS.indexOf(d.c) * cellH;
+          all.push(d);
+        });
+        var cg = gg.selectAll("g.cell").data(data).join("g").attr("class", "cell mark")
+          .attr("transform", function (d) { return "translate(" + d.gx + "," + d.gy + ")"; });
+        var rects = cg.append("rect").attr("x", 1).attr("y", 1).attr("width", cellW - 2).attr("height", cellH - 2).attr("rx", 2);
+        var txt = cg.append("text").attr("class", "cell-val").attr("x", cellW / 2).attr("y", cellH / 2 + 4).attr("text-anchor", "middle")
+          .style("fill", function (d) { return textOf(d.v); })
+          .text(function (d) { return fmt(d.v, 1); });
+        R.enter(rects, phase,
+          function (sel) { sel.style("fill", "var(--grey-5)"); txt.style("opacity", 0); },
+          function (sel) { sel.style("fill", function (d) { return palette[stepOf(d.v)]; }); },
+          function (d) { return (CLS.indexOf(d.c) * 4 + ETA.indexOf(d.e)) * 18; });
+        if (phase !== "pre") {
+          if (phase === "play") txt.transition().delay(function (d) { return (CLS.indexOf(d.c) * 4 + ETA.indexOf(d.e)) * 18 + 300; }).duration(300).style("opacity", 1);
+          else txt.style("opacity", 1);
+        }
+        // evidenza: ragazze normopeso
+        if (s === "Ragazze") {
+          var y0 = headH + CLS.indexOf("Normopeso") * cellH;
+          gg.append("rect").attr("x", 0.5).attr("y", y0 + 0.5).attr("width", gw - 1).attr("height", cellH - 1).attr("rx", 3)
+            .style("fill", "none").style("stroke", "var(--red)").style("stroke-width", 2).style("pointer-events", "none");
+        }
+      });
+      cells = svg.selectAll("g.cell");
+      cells.on("pointerenter pointermove pointerdown", function (ev, d) {
+        cells.classed("is-dimmed", function (o) { return o !== d; });
+        var p = d3.pointer(ev, hh);
+        var other = classi.find(function (o) { return o.c === d.c && o.e === d.e && o.s !== d.s; });
+        tip2.show(R.tipHTML({
+          title: d.s + " di " + d.e + ", " + d.c.toLowerCase(),
+          value: f1(d.v) + "%", unit: "si sente grasso",
+          rows: [[(other.s === "Ragazze" ? "Ragazze" : "Ragazzi") + ", stesso gruppo", f1(other.v) + "%"]],
+          note: "Su 100, circa " + fmt(Math.round(d.v), 0) + " dicono di sentirsi grassi o troppo grassi"
+        }), p[0], p[1]);
+      }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip2.hide(); cells.classed("is-dimmed", false); } });
+    });
+  }).catch(function (e) { R.fail(document.getElementById("conf"), e); });
+})();
+</script>
+</body>
+</html>
