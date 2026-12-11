@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La corsa dell'arsenale nucleare cinese – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<link rel="stylesheet" href="../assets/nucleare.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title" id="titolo">&nbsp;</h1>
+    <p class="r-sub">Testate nucleari cinesi nelle scorte militari dal 2000 a gennaio 2026, con la proiezione al 2030 indicata dal SIPRI</p>
+  </header>
+
+  <div class="r-big" id="big" aria-hidden="true">
+    <span class="r-big__num" id="big-num">&nbsp;</span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <figure class="r-chart" id="chart" style="margin-top:20px"></figure>
+  <div class="r-key">
+    <span><i class="sw sw--dot" style="background:var(--red)"></i>Stime annuali</span>
+    <span><i class="sw sw--dash" style="border-color:var(--red)"></i>Proiezione</span>
+  </div>
+
+  <figure class="r-chart" id="confronto">
+    <p class="r-chart__head">Ancora lontana da Russia e Stati Uniti</p>
+    <p class="r-chart__sub">Testate nelle scorte militari a gennaio 2026. Per la Cina, tratteggiata la proiezione al 2030</p>
+  </figure>
+
+  <p class="r-note">Anche con oltre mille testate, secondo il SIPRI l'arsenale cinese resterebbe circa un quarto di quelli di Russia e Stati Uniti. Ma entro la fine del decennio Pechino potrebbe avere tanti missili intercontinentali quanti ciascuna delle due potenze.</p>
+
+  <footer class="r-foot">
+    <span>Fonte: Federation of American Scientists via Our World in Data; SIPRI Yearbook 2026</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var f0 = function (v) { return fmt(v, 0); };
+
+  Promise.all([R.loadCSV("../data/nucleare-scorte-storiche.csv"), R.loadCSV("../data/nucleare-cina-proiezione.csv")]).then(function (res) {
+    var all = res[0].map(function (r) {
+      return { anno: +r["Anno"], v: R.num(r["Cina"]), usa: R.num(r["Stati Uniti"]), rus: R.num(r["Urss/Russia"]) };
+    });
+    var data = all.filter(function (d) { return d.anno >= 2000; });
+    var proj = res[1].map(function (r) { return { anno: +r["Anno"], v: R.num(r["Testate"]), nota: r["Nota"] }; });
+    var last = data[data.length - 1];
+    var target = proj[proj.length - 1];
+    // anno di partenza del raddoppio: l'ultimo anno in cui l'arsenale era meno della metà di oggi
+    var base = d3.greatest(data.filter(function (d) { return d.v * 2 < last.v; }), function (d) { return d.anno; });
+    var years = last.anno - base.anno;
+    var num = ["zero", "un", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci"][years] || String(years);
+
+    d3.select("#titolo").text("In " + num + " anni la Cina ha più che raddoppiato il suo arsenale");
+    var bigNum = d3.select("#big-num");
+    d3.select("#big-label").text("testate cinesi a gennaio " + last.anno + ". Erano " + f0(base.v) + " nel " + base.anno + ", e nel " + target.anno + " potrebbero essere più di " + f0(target.v));
+    if (R.reduced) bigNum.text(f0(last.v));
+    else { bigNum.text(f0(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, last.v, f0, "play"); }); }
+
+    // ---------- Linea ----------
+    var host = document.getElementById("chart");
+    var tip = R.tooltip(host);
+    var clearActive = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clearActive(); });
+
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var m = { top: 16, right: narrow ? 70 : 120, bottom: 30, left: narrow ? 34 : 40 };
+      var H = narrow ? 300 : 360;
+      var w = W - m.left - m.right, h = H - m.top - m.bottom;
+      var x = d3.scaleLinear().domain([2000, target.anno]).range([0, w]);
+      var y = d3.scaleLinear().domain([0, 1100]).range([h, 0]);
+      var yTicks = d3.range(0, 1001, narrow ? 500 : 250);
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Grafico a linee: le testate cinesi passano da " + f0(data[0].v) + " nel 2000 a " + f0(base.v) + " nel " + base.anno +
+          " e a " + f0(last.v) + " nel " + last.anno + ". La proiezione indica più di " + f0(target.v) + " testate nel " + target.anno + ".");
+      svg.append("title").text("Testate nucleari della Cina, 2000-2026, e proiezione al 2030");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+
+      g.append("g").attr("class", "grid").selectAll("line").data(yTicks).join("line")
+        .attr("x1", 0).attr("x2", w)
+        .attr("y1", function (d) { return Math.round(y(d)) + 0.5; }).attr("y2", function (d) { return Math.round(y(d)) + 0.5; })
+        .attr("class", function (d) { return d === 0 ? "baseline" : null; });
+      g.append("g").selectAll("text").data(yTicks).join("text").attr("class", "tick-label")
+        .attr("x", -8).attr("y", function (d) { return y(d); }).attr("dy", "0.35em").attr("text-anchor", "end").text(f0);
+
+      var xt = narrow ? [2000, 2010, 2020, 2030] : [2000, 2005, 2010, 2015, 2020, 2026, 2030];
+      var xa = g.append("g").attr("transform", "translate(0," + h + ")");
+      xa.selectAll("line").data(xt).join("line")
+        .attr("x1", function (d) { return Math.round(x(d)) + 0.5; }).attr("x2", function (d) { return Math.round(x(d)) + 0.5; })
+        .attr("y1", 0).attr("y2", 5).style("stroke", "var(--ink)");
+      xa.selectAll("text").data(xt).join("text").attr("class", "tick-label")
+        .attr("x", function (d) { return x(d); }).attr("y", 19).attr("text-anchor", "middle").text(String);
+
+      // area tenue sotto la linea
+      var areaP = g.append("path").datum(data).style("fill", "var(--red-5)").style("opacity", 0.55)
+        .attr("d", d3.area().curve(d3.curveMonotoneX).x(function (d) { return x(d.anno); }).y0(h).y1(function (d) { return y(d.v); }));
+      R.enter(areaP, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 0.55); }, R.DUR * 0.5);
+
+      var line = d3.line().curve(d3.curveMonotoneX).x(function (d) { return x(d.anno); }).y(function (d) { return y(d.v); });
+      var path = g.append("path").datum(data).style("fill", "none").style("stroke", "var(--red)").attr("stroke-width", 2.5)
+        .attr("stroke-linejoin", "round").attr("stroke-linecap", "round").attr("d", line);
+      var L = path.node().getTotalLength();
+      R.enter(path, phase, function (s) { s.attr("stroke-dasharray", L + " " + L).attr("stroke-dashoffset", L); },
+        function (s) { s.attr("stroke-dashoffset", 0); });
+
+      // proiezione tratteggiata
+      var pj = g.append("g");
+      pj.append("path").datum(proj).attr("class", "proj-line").style("stroke", "var(--red)").attr("stroke-width", 2)
+        .attr("d", d3.line().x(function (d) { return x(d.anno); }).y(function (d) { return y(d.v); }));
+      pj.append("circle").attr("cx", x(target.anno)).attr("cy", y(target.v)).attr("r", 5)
+        .style("fill", "var(--bg)").style("stroke", "var(--red)").attr("stroke-width", 1.75);
+      var tl = pj.append("g").attr("transform", "translate(" + (x(target.anno) + 10) + "," + y(target.v) + ")");
+      tl.append("text").attr("class", "series-label").attr("dy", "0.35em").text("> " + f0(target.v));
+      tl.append("text").attr("class", "series-label--sub").attr("dy", "1.65em").text(narrow ? "nel " + target.anno : target.anno + ", proiezione");
+      R.enter(pj, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR);
+
+      // punto e etichetta dell'ultimo dato
+      var lp = g.append("circle").attr("cx", x(last.anno)).attr("cy", y(last.v)).attr("r", 5)
+        .style("fill", "var(--red)").style("stroke", "var(--bg)").attr("stroke-width", 1.5);
+      var ll = g.append("g").attr("transform", "translate(" + (x(last.anno) - 8) + "," + (y(last.v) - 12) + ")");
+      ll.append("text").attr("class", "series-label").attr("text-anchor", "end").text(f0(last.v));
+      R.enter(lp.merge(ll), phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 0.85);
+
+      // annotazione: il raddoppio
+      var an = g.append("g").attr("class", "anno");
+      var bx = x(base.anno), by = y(base.v);
+      an.append("circle").attr("cx", bx).attr("cy", by).attr("r", 2.5);
+      an.append("line").attr("x1", bx).attr("x2", bx).attr("y1", by - 4).attr("y2", by - (narrow ? 40 : 56));
+      an.append("text").attr("x", bx - (narrow ? 122 : 110)).attr("y", by - (narrow ? 72 : 88)).attr("dy", "0.9em")
+        .text(base.anno + ": " + f0(base.v) + " testate. Da allora la crescita accelera").call(R.wrap, narrow ? 120 : 210);
+      R.enter(an, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 0.6);
+
+      // crosshair e tooltip
+      var cross = g.append("line").attr("class", "crosshair").attr("y1", 0).attr("y2", h).style("opacity", 0);
+      var dot = g.append("circle").attr("r", 4.5).style("fill", "var(--red)").style("stroke", "var(--bg)").attr("stroke-width", 1.5).style("opacity", 0);
+      var pts = data.concat([{ anno: target.anno, v: target.v, proiezione: true }]);
+      function activate(d) {
+        var cx = x(d.anno), cy = y(d.v);
+        cross.attr("x1", cx).attr("x2", cx).style("opacity", 1);
+        dot.attr("cx", cx).attr("cy", cy).style("opacity", d.proiezione ? 0 : 1);
+        var prev = all.find(function (p) { return p.anno === d.anno - 1; });
+        var rows = d.proiezione ? [] : [
+          ["Un anno prima", prev ? f0(prev.v) : "–"],
+          ["Russia", f0(d.rus)], ["Stati Uniti", f0(d.usa)]
+        ];
+        tip.show(R.tipHTML({
+          title: d.proiezione ? d.anno + ", proiezione" : String(d.anno),
+          value: (d.proiezione ? "più di " : "") + f0(d.v), unit: "testate",
+          rows: rows, note: d.proiezione ? target.nota : null
+        }), cx + m.left, cy + m.top);
+      }
+      clearActive = function () { cross.style("opacity", 0); dot.style("opacity", 0); };
+      g.append("rect").attr("class", "hit").attr("x", -6).attr("y", -m.top).attr("width", w + 12).attr("height", h + m.top)
+        .on("pointermove pointerdown", function (ev) {
+          var mx = d3.pointer(ev, g.node())[0];
+          activate(d3.least(pts, function (d) { return Math.abs(x(d.anno) - mx); }));
+        })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clearActive(); } });
+    });
+
+    // ---------- Confronto ----------
+    var cHost = document.getElementById("confronto");
+    var cTip = R.tooltip(cHost);
+    var clearC = function () {};
+    R.dismissOutside(cHost, function () { cTip.hide(); clearC(); });
+    var rows = [
+      { paese: "Russia", v: last.rus }, { paese: "Stati Uniti", v: last.usa }, { paese: "Cina", v: last.v, futuro: target.v }
+    ];
+    R.responsive(cHost, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var labW = narrow ? 82 : 100, valW = narrow ? 70 : 96, rowH = 30, barH = 18;
+      var H = rows.length * rowH + 4, w = W - labW - valW;
+      var x = d3.scaleLinear().domain([0, d3.max(rows, function (d) { return d.v; })]).range([0, w]);
+      d3.select(cHost).select("svg").remove();
+      var svg = d3.select(cHost).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", rows.map(function (d) { return d.paese + " " + f0(d.v); }).join(", ") + ". Cina nel 2030: più di " + f0(target.v));
+      var row = svg.selectAll("g").data(rows).join("g").attr("class", "row")
+        .attr("transform", function (d, i) { return "translate(0," + i * rowH + ")"; });
+      row.append("text").attr("class", function (d) { return "row-label" + (d.futuro ? " is-red" : ""); })
+        .attr("y", rowH / 2).attr("dy", "0.35em").text(function (d) { return d.paese; });
+      var y0 = (rowH - barH) / 2;
+      row.filter(function (d) { return d.futuro; }).append("rect")
+        .attr("x", labW).attr("y", y0).attr("width", function (d) { return x(d.futuro); }).attr("height", barH).attr("rx", 2)
+        .style("fill", "none").style("stroke", "var(--red)").style("stroke-dasharray", "3 3").attr("stroke-width", 1.25);
+      row.append("path").style("fill", function (d) { return d.futuro ? "var(--red)" : "var(--grey-3)"; })
+        .each(function (d, i) {
+          R.enter(d3.select(this), phase, function (s) { s.attr("d", R.barPathH(labW, y0, 0, barH, 2)); },
+            function (s) { s.attr("d", R.barPathH(labW, y0, x(d.v), barH, 2)); }, i * 60);
+        });
+      var vl = row.append("text").attr("class", "val-label").attr("y", rowH / 2).attr("dy", "0.35em")
+        .attr("x", function (d) { return labW + x(d.futuro ? d.futuro : d.v) + 6; });
+      vl.append("tspan").text(function (d) { return f0(d.v); });
+      vl.filter(function (d) { return d.futuro; }).append("tspan").attr("class", "delta").attr("dx", 6)
+        .text(function (d) { return narrow ? "> " + f0(d.futuro) + " nel 2030" : "più di " + f0(d.futuro) + " nel 2030"; });
+      R.enter(vl, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 0.6);
+      row.append("rect").attr("class", "hit").attr("width", W).attr("height", rowH);
+      clearC = function () { row.classed("is-dimmed", false); };
+      row.on("pointerenter pointerdown", function (ev, d) {
+        row.classed("is-dimmed", function (r) { return r !== d; });
+        var i = rows.indexOf(d);
+        cTip.show(R.tipHTML({
+          title: d.paese, value: f0(d.v), unit: "testate a gennaio " + last.anno,
+          rows: d.futuro ? [["Proiezione al 2030", "più di " + f0(d.futuro)]] : [["Volte l'arsenale cinese", fmt(d.v / last.v, 1)]]
+        }), labW + x(d.v), i * rowH + y0 + (cHost.querySelector("svg").getBoundingClientRect().top - cHost.getBoundingClientRect().top));
+      }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { cTip.hide(); clearC(); } });
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>

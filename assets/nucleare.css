@@ -1,0 +1,36 @@
+/* Armi nucleari – stili comuni alle dataviz dell'articolo (sopra radar.css) */
+
+/* interruttore a due voci */
+.nu-toggle { display: inline-flex; border: 1px solid var(--rule); border-radius: 2px; margin: 18px 0 0; }
+.nu-toggle button {
+  font: 500 13px/1 var(--sans); color: var(--ink-2); background: none; border: 0;
+  padding: 8px 12px; cursor: pointer;
+}
+.nu-toggle button + button { border-left: 1px solid var(--rule); }
+.nu-toggle button[aria-pressed="true"] { color: var(--ink); font-weight: 600; background: var(--tip-bg); }
+
+/* mappa */
+.nu-map .land { fill: var(--grey-5); stroke: var(--bg); stroke-width: 0.5; }
+.nu-map .land.is-power { fill: var(--grey-4); }
+.bub { transition: opacity 180ms ease; cursor: pointer; }
+.bub-label { font-size: 12px; font-weight: 600; fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
+.bub-label .v { font-weight: 500; fill: var(--ink-2); }
+
+/* barre */
+.row-label { font-size: 13px; fill: var(--ink); }
+.row-label.is-red { fill: var(--red); font-weight: 600; }
+.delta { font-size: 12px; fill: var(--ink-2); }
+.row { cursor: pointer; transition: opacity 180ms ease; }
+
+/* chiavi */
+.sw--dot { border-radius: 50%; }
+.sw--dash { border-radius: 50%; border: 1.5px dashed var(--ink-2); background: transparent; }
+.sw--ringb { border-radius: 50%; border: 1.75px solid var(--blue); background: transparent; }
+
+/* tappe sull'asse del tempo */
+.milestone { cursor: pointer; }
+.milestone circle { transition: r 150ms ease; }
+.ms-rule { stroke: var(--rule); stroke-width: 1; }
+
+/* proiezione */
+.proj-line { fill: none; stroke-dasharray: 4 4; }
