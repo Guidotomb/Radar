@@ -3,12 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Testate nucleari nel mondo dal 1945 e trattati sul disarmo – Radar QN</title>
+<title>Le testate nucleari nel mondo dal 1945 e i trattati per limitarle – Radar QN</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
 <link rel="stylesheet" href="../assets/radar.css">
 <link rel="stylesheet" href="../assets/nucleare.css">
+<style>
+  .tr-line { stroke-width: 1; stroke-dasharray: 3 3; transition: opacity 150ms ease; }
+  .tr-lab { font-size: 11.5px; font-weight: 600; transition: opacity 150ms ease; cursor: pointer; }
+  .tr-lab.is-min { font-weight: 500; }
+  .is-hl .tr-line { stroke-width: 2; stroke-dasharray: none; }
+  .tl { list-style: none; margin: 22px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 28px; }
+  @media (max-width: 559px) { .tl { grid-template-columns: 1fr; } }
+  .tl li { position: relative; padding: 8px 8px 9px 22px; border-radius: 2px; cursor: pointer; transition: background 150ms ease, opacity 150ms ease; }
+  .tl li::before { content: ""; position: absolute; left: 4px; top: 13px; width: 9px; height: 9px; border-radius: 50%; background: var(--dot); border: 1.75px solid var(--dot-b, var(--dot)); box-sizing: border-box; }
+  .tl li.is-on { background: var(--tip-bg); }
+  .tl.has-on li:not(.is-on) { opacity: 0.45; }
+  .tl .y { font-size: 12px; font-weight: 700; color: var(--c); letter-spacing: .01em; }
+  .tl .n { font-family: var(--serif); font-weight: 700; font-size: 17px; line-height: 1.2; margin: 1px 0 2px; color: var(--title); }
+  .tl .d { font-size: 13px; line-height: 1.4; color: var(--ink-2); }
+</style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="../assets/radar.js"></script>
 </head>
@@ -16,7 +31,7 @@
 <main class="radar">
   <header>
     <h1 class="r-title"><span>Le testate nucleari nel mondo dal 1945</span><span>e i trattati per limitarle</span></h1>
-    <p class="r-sub">Testate nucleari nelle scorte militari delle potenze nucleari, 1945-2026. Escluse le testate ritirate in attesa di smantellamento. Sotto il grafico, le tappe del controllo degli armamenti: passaci sopra o toccale</p>
+    <p class="r-sub">Testate nucleari nelle scorte militari delle potenze nucleari, 1945-2026, escluse quelle ritirate in attesa di smantellamento. Le linee segnano accordi e rotture del controllo degli armamenti</p>
   </header>
 
   <div class="r-big" id="big" aria-hidden="true">
@@ -24,14 +39,18 @@
     <span class="r-big__label" id="big-label"></span>
   </div>
 
-  <figure class="r-chart" id="chart" style="margin-top:20px"></figure>
+  <figure class="r-chart" id="chart" style="margin-top:16px"></figure>
   <div class="r-key">
     <span><i class="sw" style="background:var(--blue-2)"></i>Stati Uniti</span>
     <span><i class="sw" style="background:var(--blue-4)"></i>Urss/Russia</span>
     <span><i class="sw" style="background:var(--grey-4)"></i>Altri Paesi</span>
+    <span><i class="sw" style="background:var(--red);width:3px;border-radius:0"></i>Picco del 1986</span>
+  </div>
+
+  <ol class="tl" id="tl" aria-label="Tappe del controllo degli armamenti"></ol>
+  <div class="r-key">
     <span><i class="sw sw--dot" style="background:var(--blue)"></i>Accordi</span>
     <span><i class="sw sw--dot" style="background:var(--bg);border:1.75px solid var(--ink-2)"></i>Ritiri e sospensioni</span>
-    <span><i class="sw sw--dot" style="background:var(--red)"></i>Fine dell'ultimo trattato</span>
   </div>
   <p class="r-note">Altri Paesi: Cina, Francia, Regno Unito, India, Pakistan, Israele, Corea del Nord e, negli anni Ottanta, Sudafrica. Le cifre sono stime, soprattutto per gli anni della Guerra fredda.</p>
 
@@ -53,11 +72,14 @@
         .reduce(function (s, k) { return s + (R.num(r[k]) || 0); }, 0);
       return { anno: +r["Anno"], usa: usa, rus: rus, altri: altri, tot: usa + rus + altri };
     });
-    var tr = res[1].map(function (r) { return { anno: +r["Anno"], tipo: r["Tipo"], nome: r["Nome"], desc: r["Descrizione"] }; });
+    var tr = res[1].map(function (r) {
+      return { anno: +r["Anno"], tipo: r["Tipo"], nome: r["Nome"], desc: r["Descrizione"], breve: r["Breve"], main: r["Principale"] === "1" };
+    });
     var byYear = {}; data.forEach(function (d) { byYear[d.anno] = d; });
     var peak = d3.greatest(data, function (d) { return d.tot; });
     var last = data[data.length - 1];
     var drop = 1 - last.tot / peak.tot;
+    var col = function (t) { return t.tipo === "accordo" ? "var(--blue)" : "var(--ink-2)"; };
 
     // big number
     var bigNum = d3.select("#big-num");
@@ -66,9 +88,19 @@
     if (R.reduced) bigNum.text(bigFmt(drop * 100));
     else { bigNum.text(bigFmt(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, drop * 100, bigFmt, "play"); }); }
 
+    // cronologia
+    var tl = d3.select("#tl");
+    var items = tl.selectAll("li").data(tr).join("li").attr("tabindex", 0)
+      .style("--c", col)
+      .style("--dot", function (t) { return t.tipo === "accordo" ? col(t) : "var(--bg)"; })
+      .style("--dot-b", col);
+    items.append("div").attr("class", "y").text(function (t) { return t.anno; });
+    items.append("div").attr("class", "n").text(function (t) { return t.nome; });
+    items.append("div").attr("class", "d").text(function (t) { return t.desc; });
+
     var host = document.getElementById("chart");
     var tip = R.tooltip(host);
-    var clearActive = function () {};
+    var highlight = function () {}, clearActive = function () {};
     R.dismissOutside(host, function () { tip.hide(); clearActive(); });
 
     var stack = d3.stack().keys(["usa", "rus", "altri"])(data);
@@ -77,21 +109,22 @@
 
     R.responsive(host, function (W, phase) {
       var narrow = R.isNarrow(W);
-      var m = { top: 14, right: narrow ? 64 : 104, bottom: 92, left: narrow ? 40 : 48 };
-      var H = narrow ? 380 : 450;
+      var band = narrow ? 132 : 136;
+      var m = { top: band, right: narrow ? 64 : 104, bottom: 30, left: narrow ? 40 : 48 };
+      var H = band + (narrow ? 290 : 340) + m.bottom;
       var w = W - m.left - m.right, h = H - m.top - m.bottom;
       var x = d3.scaleLinear().domain([1945, 2026]).range([0, w]);
       var y = d3.scaleLinear().domain([0, 70000]).range([h, 0]);
       var yTicks = d3.range(0, 70001, narrow ? 20000 : 10000);
+      var shownLab = function (t) { return !narrow || t.main; };
 
       d3.select(host).select("svg").remove();
       var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
         .attr("aria-label", "Grafico ad aree: le testate nelle scorte militari salgono fino a " + f0(peak.tot) + " nel " + peak.anno +
-          " e scendono a " + f0(last.tot) + " nel " + last.anno + ". Tappe: " + tr.map(function (t) { return t.anno + " " + t.nome; }).join("; ") + ".");
-      svg.append("title").text("Testate nucleari nelle scorte militari, 1945-2026");
+          " e scendono a " + f0(last.tot) + " nel " + last.anno + ". Linee verticali per i trattati: " + tr.map(function (t) { return t.anno + " " + t.breve; }).join(", ") + ".");
+      svg.append("title").text("Testate nucleari nelle scorte militari, 1945-2026, e trattati");
       var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
 
-      // griglia
       g.append("g").attr("class", "grid").selectAll("line").data(yTicks).join("line")
         .attr("x1", 0).attr("x2", w)
         .attr("y1", function (d) { return Math.round(y(d)) + 0.5; }).attr("y2", function (d) { return Math.round(y(d)) + 0.5; })
@@ -100,7 +133,6 @@
         .attr("x", -8).attr("y", function (d) { return y(d); }).attr("dy", "0.35em").attr("text-anchor", "end")
         .text(function (d) { return d === 0 ? "0" : f0(d); });
 
-      // asse X
       var xt = narrow ? [1950, 1970, 1990, 2010] : [1945, 1955, 1965, 1975, 1985, 1995, 2005, 2015, 2026];
       var xa = g.append("g").attr("transform", "translate(0," + h + ")");
       xa.selectAll("line").data(xt).join("line")
@@ -109,24 +141,22 @@
       xa.selectAll("text").data(xt).join("text").attr("class", "tick-label")
         .attr("x", function (d) { return x(d); }).attr("y", 19).attr("text-anchor", "middle").text(String);
 
-      // aree, rivelate da sinistra a destra
+      // aree
       var clipId = "clip-" + Math.random().toString(36).slice(2);
       var clip = svg.append("defs").append("clipPath").attr("id", clipId).append("rect")
-        .attr("x", -2).attr("y", -m.top).attr("height", h + m.top + 1);
+        .attr("x", -2).attr("y", -2).attr("height", h + 3);
       R.enter(clip, phase, function (s) { s.attr("width", 0); }, function (s) { s.attr("width", w + 4); });
       var area = d3.area().curve(d3.curveMonotoneX)
         .x(function (d) { return x(d.data.anno); }).y0(function (d) { return y(d[0]); }).y1(function (d) { return y(d[1]); });
       var areas = g.append("g").attr("clip-path", "url(#" + clipId + ")");
-      var paths = areas.selectAll("path").data(stack).join("path").attr("class", "mark")
-        .style("fill", function (s) { return FILL[s.key]; }).attr("d", area);
-      // contorno del totale
+      areas.selectAll("path").data(stack).join("path").style("fill", function (s) { return FILL[s.key]; }).attr("d", area);
       areas.append("path").datum(data).style("fill", "none").style("stroke", "var(--ink)").attr("stroke-width", 1)
         .attr("d", d3.line().curve(d3.curveMonotoneX).x(function (d) { return x(d.anno); }).y(function (d) { return y(d.tot); }));
 
-      // etichette dirette a destra, al 2026
+      // etichette dirette a destra
       var lastStack = stack.map(function (s) { var p = s[s.length - 1]; return { key: s.key, mid: (p[0] + p[1]) / 2, v: p[1] - p[0] }; });
       var ly = lastStack.map(function (d) { return y(d.mid); });
-      for (var i = 1; i < ly.length; i++) if (ly[i - 1] - ly[i] < 28) ly[i] = ly[i - 1] - 28;   // diradare
+      for (var i = 1; i < ly.length; i++) if (ly[i - 1] - ly[i] < 28) ly[i] = ly[i - 1] - 28;
       var lab = g.append("g").selectAll("g").data(lastStack).join("g")
         .attr("transform", function (d, i) { return "translate(" + (w + 8) + "," + ly[i] + ")"; });
       lab.append("text").attr("class", "series-label").attr("dy", "-0.1em")
@@ -134,60 +164,73 @@
       lab.append("text").attr("class", "series-label--sub").attr("dy", "1.1em").text(function (d) { return f0(d.v); });
       R.enter(lab, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 0.85);
 
-      // annotazione: il picco
-      var an = g.append("g").attr("class", "anno");
-      var px = x(peak.anno), py = y(peak.tot);
-      an.append("circle").attr("cx", px).attr("cy", py).attr("r", 2.5);
-      an.append("line").attr("x1", px).attr("x2", px + (narrow ? 18 : 30)).attr("y1", py).attr("y2", py);
-      var at = an.append("text").attr("x", px + (narrow ? 22 : 34)).attr("y", py).attr("dy", "0.35em");
-      at.append("tspan").attr("class", "em").text(peak.anno + " ");
-      at.append("tspan").text(narrow ? f0(peak.tot) : "il picco, " + f0(peak.tot) + " testate");
-      R.enter(an, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR);
-
-      // tappe sotto l'asse
-      var msY = h + 46, rr = narrow ? 4.5 : 5.5;
-      g.append("line").attr("class", "ms-rule").attr("x1", 0).attr("x2", w).attr("y1", msY).attr("y2", msY);
-      g.append("text").attr("class", "tick-label").attr("x", 0).attr("y", msY + 28).text("Trattati e rotture");
-      var placed = [];
-      tr.forEach(function (t) {
-        t.x = x(t.anno); t.y = msY;
-        placed.forEach(function (p) { if (Math.abs(p.x - t.x) < rr * 2 + 2 && p.y === t.y) t.y -= rr * 2 + 3; });
-        placed.forEach(function (p) { if (Math.abs(p.x - t.x) < rr * 2 + 2 && p.y === t.y) t.y -= rr * 2 + 3; });
-        placed.push(t);
+      // linee dei trattati, con etichetta verticale nella fascia in alto
+      var trg = g.append("g").selectAll("g").data(tr).join("g").attr("class", "tr")
+        .attr("transform", function (t) { return "translate(" + (Math.round(x(t.anno)) + 0.5) + ",0)"; });
+      trg.append("line").attr("class", "tr-line").attr("y1", function (t) { return shownLab(t) ? -4 : -10; }).attr("y2", h)
+        .style("stroke", col).style("opacity", 0.85);
+      trg.append("circle").attr("cy", function (t) { return -4; }).attr("r", 3)
+        .style("fill", function (t) { return t.tipo === "accordo" ? col(t) : "var(--bg)"; })
+        .style("stroke", col).attr("stroke-width", 1.5);
+      trg.filter(shownLab).append("text").attr("class", function (t) { return "tr-lab" + (t.main ? "" : " is-min"); })
+        .attr("transform", "translate(3,-12) rotate(-90)").attr("dy", "0.35em")
+        .style("fill", col).style("paint-order", "stroke").style("stroke", "var(--bg)").style("stroke-width", "3px")
+        .text(function (t) { return t.anno + " " + t.breve; });
+      trg.append("rect").attr("x", -7).attr("width", 14).attr("y", -band + 4).attr("height", band - 4)
+        .style("fill", "transparent").style("cursor", "pointer");
+      trg.each(function (t) {
+        R.enter(d3.select(this), phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, (x(t.anno) / w) * R.DUR);
       });
+
+      // linea del picco, in rosso: l'unico dato in evidenza
+      var pk = g.append("g").attr("transform", "translate(" + (Math.round(x(peak.anno)) + 0.5) + ",0)");
+      pk.append("line").attr("y1", y(peak.tot) - 2).attr("y2", h).style("stroke", "var(--red)").attr("stroke-width", 1.5);
+      pk.append("circle").attr("cy", y(peak.tot)).attr("r", 4.5).style("fill", "var(--red)").style("stroke", "var(--bg)").attr("stroke-width", 1.5);
+      var pt = pk.append("text").attr("x", 9).attr("y", y(peak.tot)).attr("dy", "0.35em")
+        .style("fill", "var(--red)").style("font-size", "12.5px")
+        .style("paint-order", "stroke").style("stroke", "var(--bg)").style("stroke-width", "4px").style("stroke-linejoin", "round");
+      pt.append("tspan").style("font-weight", 700).text(peak.anno + " ");
+      pt.append("tspan").style("font-weight", 500).text((narrow ? "" : "il picco: ") + f0(peak.tot) + " testate");
+      R.enter(pk, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 0.6);
+
+      // crosshair
       var vline = g.append("line").attr("class", "crosshair").attr("y1", 0).attr("y2", h).style("opacity", 0);
-      var ms = g.append("g").selectAll("g").data(tr).join("g").attr("class", "milestone")
-        .attr("transform", function (t) { return "translate(" + t.x + "," + t.y + ")"; });
-      ms.append("circle").attr("r", rr)
-        .style("fill", function (t) { return t.anno === 2026 ? "var(--red)" : t.tipo === "accordo" ? "var(--blue)" : "var(--bg)"; })
-        .style("stroke", function (t) { return t.anno === 2026 ? "var(--bg)" : t.tipo === "accordo" ? "var(--bg)" : "var(--ink-2)"; })
-        .attr("stroke-width", function (t) { return t.tipo === "accordo" || t.anno === 2026 ? 1 : 1.75; });
-      ms.append("circle").attr("r", rr + 6).style("fill", "transparent");
-      ms.each(function (t, i) {
-        R.enter(d3.select(this), phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, (t.x / w) * R.DUR);
-      });
-
-      // interazione
-      function showYear(d, extra) {
+      function showYear(d, ty) {
         var cx = x(d.anno);
         vline.attr("x1", cx).attr("x2", cx).style("opacity", 1);
-        var t = tr.filter(function (t) { return t.anno === d.anno; });
-        var rows = [["Stati Uniti", f0(d.usa)], ["Urss/Russia", f0(d.rus)], ["Altri Paesi", f0(d.altri)]];
-        var note = t.length ? t.map(function (k) { return "<b>" + k.nome + "</b>. " + k.desc; }).join("<br>") : null;
-        tip.show(R.tipHTML({ title: String(d.anno), value: f0(d.tot), unit: "testate", rows: rows, note: note }),
-          cx + m.left, (extra != null ? extra : y(d.tot)) + m.top);
-        ms.classed("is-dimmed", function (k) { return t.indexOf(k) < 0 && t.length > 0; });
+        var t = tr.filter(function (k) { return k.anno === d.anno; });
+        tip.show(R.tipHTML({
+          title: String(d.anno), value: f0(d.tot), unit: "testate",
+          rows: [["Stati Uniti", f0(d.usa)], ["Urss/Russia", f0(d.rus)], ["Altri Paesi", f0(d.altri)]],
+          note: t.length ? t.map(function (k) { return "<b>" + k.nome + "</b>. " + k.desc; }).join("<br>") : null
+        }), cx + m.left, (ty != null ? ty : y(d.tot)) + m.top);
+        highlight(t[0] || null, false);
       }
-      clearActive = function () { vline.style("opacity", 0); ms.classed("is-dimmed", false); };
+      highlight = function (t, fromList) {
+        trg.classed("is-hl", function (k) { return k === t; })
+          .style("opacity", function (k) { return t && k !== t ? 0.3 : 1; });
+        items.classed("is-on", function (k) { return k === t; });
+        tl.classed("has-on", !!t);
+        if (fromList && t) {
+          var d = byYear[t.anno];
+          vline.style("opacity", 0);
+          tip.show(R.tipHTML({ title: t.anno + " · " + t.nome, value: f0(d.tot), unit: "testate quell'anno", note: t.desc }),
+            x(t.anno) + m.left, y(d.tot) + m.top);
+        }
+      };
+      clearActive = function () { vline.style("opacity", 0); highlight(null); };
       g.append("rect").attr("class", "hit").attr("x", 0).attr("y", 0).attr("width", w).attr("height", h)
         .on("pointermove pointerdown", function (ev) {
           var yr = Math.round(x.invert(d3.pointer(ev, g.node())[0]));
           showYear(byYear[Math.max(1945, Math.min(2026, yr))]);
         })
         .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clearActive(); } });
-      ms.raise().on("pointerenter pointerdown", function (ev, t) { ev.stopPropagation(); showYear(byYear[t.anno], t.y - 60); })
+      trg.raise().on("pointerenter pointerdown", function (ev, t) { highlight(t, true); })
         .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clearActive(); } });
     });
+
+    items.on("pointerenter focus", function (ev, t) { highlight(t, true); })
+      .on("pointerleave blur", function () { tip.hide(); clearActive(); });
   }).catch(function (e) { R.fail("#chart", e); });
 })();
 </script>
