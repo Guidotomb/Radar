@@ -64,8 +64,8 @@
     var land = topojson.feature(res[1], res[1].objects.countries); land.features = land.features.map(rewind);
 
     d3.select("#title").text("Missioni di pace, in " + big.place + " mancano " + (big.v >= 900 && big.v < 1000 ? "quasi un miliardo di dollari" : fmt(big.v, 0) + " milioni di dollari"));
-    d3.select("#sub").text("Quote non versate dagli Stati membri per ciascuna missione di pace in corso, al 30 settembre 2026. Ogni cerchio è grande quanto il denaro che manca");
-    d3.select("#big-label").text("non versati per le " + data.length + " missioni in corso, più " + fmt(CLOSED, 0) + " milioni per missioni già chiuse");
+    d3.select("#sub").text("Quote non versate dagli Stati membri per ciascuna missione di pace attiva al 30 settembre 2026. Ogni cerchio è grande quanto il denaro che manca");
+    d3.select("#big-label").text("non versati per le " + data.length + " missioni attive a fine settembre, più " + fmt(CLOSED, 0) + " milioni per missioni già chiuse");
     d3.select("#note").text("Passa sui cerchi o toccali per vedere ogni missione. Le cifre comprendono gli arretrati degli anni precedenti e le quote del bilancio 2026-27 non ancora pagate. Le missioni di pace hanno un bilancio separato da quello ordinario e un anno finanziario da luglio a giugno.");
     var bigNum = d3.select("#big-num"), bigFmt = function (v) { return fmt(v / 1000, 1); };
     if (R.reduced) bigNum.text(bigFmt(tot));
