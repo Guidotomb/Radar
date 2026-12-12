@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le missioni di pace che aspettano i soldi – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<link rel="stylesheet" href="../assets/onu.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/topojson-client-3.1.0.min.js"></script>
+<script src="../assets/radar.js"></script>
+<style>
+  .bub { stroke: var(--bg); stroke-width: 1; fill-opacity: .85; cursor: pointer; }
+  .bub-lab { font-size: 12px; font-weight: 600; fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+  .bub-lab--sub { font-weight: 400; fill: var(--ink-2); }
+  .bub-lab--in { fill: #fff; stroke: none; }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title" id="title">&nbsp;</h1>
+    <p class="r-sub" id="sub">&nbsp;</p>
+  </header>
+
+  <div class="r-big" id="big" aria-hidden="true">
+    <span><span class="r-big__num" id="big-num">&nbsp;</span> <span class="r-big__unit">mld $</span></span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <figure class="r-chart" id="chart" style="margin-top:12px"></figure>
+  <p class="r-note" id="note"></p>
+
+  <footer class="r-foot">
+    <span>Fonte: Onu, situazione finanziaria al 30 settembre 2026</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  // alcune forme semplificate escono con i giri invertiti: le raddrizzo (d3 vuole il senso orario)
+  function rewind(f) {
+    if (d3.geoArea(f) > 2 * Math.PI) {
+      var g = f.geometry;
+      if (g.type === "Polygon") g.coordinates = g.coordinates.map(function (r) { return r.slice().reverse(); });
+      else if (g.type === "MultiPolygon") g.coordinates = g.coordinates.map(function (p) { return p.map(function (r) { return r.slice().reverse(); }); });
+    }
+    return f;
+  }
+
+  var CLOSED = 681.9;
+  Promise.all([R.loadCSV("../data/onu-missioni.csv"), fetch("../data/onu-mondo.json").then(function (r) { return r.json(); })]).then(function (res) {
+    var data = res[0].map(function (r) {
+      return { code: r["Sigla"], name: r["Missione"], place: r["Luogo"], lat: R.num(r["Lat"]), lon: R.num(r["Lon"]),
+        prev: R.num(r["Periodi precedenti (milioni)"]), cur: R.num(r["2026-27 (milioni)"]), v: R.num(r["Totale (milioni)"]) };
+    }).sort(function (a, b) { return b.v - a.v; });
+    var tot = d3.sum(data, function (d) { return d.v; });
+    var big = data[0];
+    var land = topojson.feature(res[1], res[1].objects.countries); land.features = land.features.map(rewind);
+
+    d3.select("#title").text("Missioni di pace, in " + big.place + " mancano " + (big.v >= 900 && big.v < 1000 ? "quasi un miliardo di dollari" : fmt(big.v, 0) + " milioni di dollari"));
+    d3.select("#sub").text("Quote non versate dagli Stati membri per ciascuna missione di pace in corso, al 30 settembre 2026. Ogni cerchio è grande quanto il denaro che manca");
+    d3.select("#big-label").text("non versati per le " + data.length + " missioni in corso, più " + fmt(CLOSED, 0) + " milioni per missioni già chiuse");
+    d3.select("#note").text("Passa sui cerchi o toccali per vedere ogni missione. Le cifre comprendono gli arretrati degli anni precedenti e le quote del bilancio 2026-27 non ancora pagate. Le missioni di pace hanno un bilancio separato da quello ordinario e un anno finanziario da luglio a giugno.");
+    var bigNum = d3.select("#big-num"), bigFmt = function (v) { return fmt(v / 1000, 1); };
+    if (R.reduced) bigNum.text(bigFmt(tot));
+    else { bigNum.text(bigFmt(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, tot, bigFmt, "play"); }); }
+
+    var host = document.getElementById("chart");
+    var tip = R.tooltip(host);
+    var clearActive = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clearActive(); });
+
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var H = narrow ? Math.round(W * 0.9) : Math.round(W * 0.62);
+      // inquadratura: dai Caraibi al Corno d'Africa, dal Kosovo al Congo
+      var box = { type: "MultiPoint", coordinates: narrow ? [[-80, 46], [54, -9]] : [[-84, 47], [58, -10]] };
+      var proj = d3.geoEqualEarth().rotate([-5, 0]).fitExtent([[6, 6], [W - 6, H - 6]], box);
+      var path = d3.geoPath(proj);
+      var rMax = narrow ? 24 : 36;
+      var rs = d3.scaleSqrt().domain([0, big.v]).range([0, rMax]);
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Mappa delle missioni di pace dell'Onu: in tutto mancano " + fmt(tot / 1000, 1) + " miliardi di dollari; la missione in " + big.place + " aspetta " + fmt(big.v, 0) + " milioni.");
+      svg.append("title").text("Quote non versate per le missioni di pace dell'Onu");
+      svg.append("defs").append("clipPath").attr("id", "clip").append("rect").attr("width", W).attr("height", H);
+      svg.append("path").datum(land).attr("class", "land-bg").attr("d", path).attr("clip-path", "url(#clip)");
+
+      data.forEach(function (d) { var p = proj([d.lon, d.lat]); d.x = p[0]; d.y = p[1]; d.r = rs(d.v); });
+      var bubs = svg.append("g").selectAll("circle").data(data).join("circle").attr("class", "bub mark")
+        .attr("cx", function (d) { return d.x; }).attr("cy", function (d) { return d.y; })
+        .style("fill", function (d) { return d === big ? "var(--red)" : "var(--blue-2)"; });
+      R.enter(bubs, phase, function (s) { s.attr("r", 0); }, function (s) { s.attr("r", function (d) { return d.r; }); });
+
+      // etichette: sigla e cifra per le missioni grandi, sigla sola per le piccole
+      var LAB = { UNMISS: [0, 1], MINUSCA: [-1, 0], UNSOS: [0, 1], MONUSCO: [-1, 0.6], UNIFIL: [1, -0.2], UNISFA: [-1, -1], UNSOH: [1, 0], MINURSO: [-1, 0], UNMIK: [1, -0.6], UNDOF: [-1, 1.6], UNFICYP: [-1, -0.6] };
+      var lab = svg.append("g").selectAll("g").data(data.filter(function (d) { return !narrow || ["UNMISS", "MINUSCA", "UNIFIL", "UNSOH"].indexOf(d.code) >= 0; })).join("g")
+        .attr("transform", function (d) {
+          var o = LAB[d.code] || [1, 0];
+          if (o[0] === 0) return "translate(" + d.x + "," + (d.y + d.r + 14) + ")";
+          return "translate(" + (d.x + o[0] * (d.r + 5)) + "," + (d.y + o[1] * (d.r + 4)) + ")";
+        });
+      function anc(d) { var o = (LAB[d.code] || [1])[0]; return o === 0 ? "middle" : (o > 0 ? "start" : "end"); }
+      lab.append("text").attr("class", function (d) { return "bub-lab" + ""; }).attr("text-anchor", anc)
+        .attr("dy", "0.1em").text(function (d) { return d.code; });
+      lab.filter(function (d) { return d.v >= 150; }).append("text").attr("class", function (d) { return "bub-lab bub-lab--sub" + ""; })
+        .attr("text-anchor", anc)
+        .attr("dy", "1.3em").text(function (d) { return fmt(d.v, 0) + " mln"; });
+      R.enter(lab, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * .8);
+
+      function activate(d) {
+        bubs.classed("is-dimmed", function (p) { return p !== d; });
+        tip.show(R.tipHTML({ title: d.name, value: fmt(d.v, 1), unit: "milioni di $",
+          rows: [["Anni precedenti", fmt(d.prev, 1) + " mln"], ["Bilancio 2026-27", fmt(d.cur, 1) + " mln"]], note: d.place + " · sigla " + d.code }), d.x, d.y);
+      }
+      clearActive = function () { bubs.classed("is-dimmed", false); };
+      bubs.on("pointermove pointerdown", function (ev, d) { activate(d); })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clearActive(); } });
+      // le missioni piccole stanno sopra quelle grandi
+      bubs.sort(function (a, b) { return b.v - a.v; });
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>

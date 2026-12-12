@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chi paga l'Onu, Paese per Paese – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<link rel="stylesheet" href="../assets/onu.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/topojson-client-3.1.0.min.js"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title" id="title">&nbsp;</h1>
+    <p class="r-sub" id="sub">&nbsp;</p>
+  </header>
+
+  <div class="ctrl">
+    <div class="seg" role="group" aria-label="Cosa mostra la mappa">
+      <button type="button" data-m="pag" aria-pressed="true">Chi ha pagato</button>
+      <button type="button" data-m="quota" aria-pressed="false">Quanto deve pagare</button>
+    </div>
+    <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input type="search" id="q" list="list" placeholder="Cerca un Paese" autocomplete="off"><datalist id="list"></datalist></label>
+  </div>
+
+  <figure class="r-chart" id="chart" style="margin-top:16px"></figure>
+  <div class="legend" id="legend"></div>
+  <p class="pick" id="pick" aria-live="polite"></p>
+
+  <footer class="r-foot">
+    <span>Fonte: Onu, Comitato per i contributi (pagamenti al 9 dicembre 2026); risoluzione A/RES/79/249</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  // alcune forme semplificate escono con i giri invertiti: le raddrizzo (d3 vuole il senso orario)
+  function rewind(f) {
+    if (d3.geoArea(f) > 2 * Math.PI) {
+      var g = f.geometry;
+      if (g.type === "Polygon") g.coordinates = g.coordinates.map(function (r) { return r.slice().reverse(); });
+      else if (g.type === "MultiPolygon") g.coordinates = g.coordinates.map(function (p) { return p.map(function (r) { return r.slice().reverse(); }); });
+    }
+    return f;
+  }
+
+  var dLong = R.timeLocale.format("%e %B");
+  var parseD = d3.timeParse("%Y-%m-%d");
+  var DEAD = parseD("2026-02-08"), JUN = parseD("2026-06-30");
+  var mode = "pag";
+
+  function money(v) {
+    if (v >= 1e9) return fmt(v / 1e9, 2) + " miliardi";
+    if (v >= 1e6) return fmt(v / 1e6, v >= 1e8 ? 0 : 1) + " milioni";
+    return fmt(Math.round(v / 1000), 0) + " mila";
+  }
+  function qtxt(q) { return fmt(q, q < 1 ? 3 : (q < 10 ? 2 : 1)) + "%"; }
+  function ilData(d) { var g = d.getDate(), t = dLong(d).trim(); return g === 1 ? "il 1° " + t.replace(/^1\s*/, "") : (g === 8 || g === 11 ? "l'" : "il ") + t; }
+
+  var PAG = [
+    { k: "puntuale", label: "Entro la scadenza dell'8 febbraio", c: "var(--blue-1)" },
+    { k: "giugno", label: "Entro giugno", c: "var(--blue-3)" },
+    { k: "tardi", label: "Da luglio in poi", c: "var(--blue-5)" },
+    { k: "no", label: "Non ancora saldata", c: "var(--red)" }
+  ];
+  var QUO = [
+    { k: 0, min: 5, label: "Oltre il 5%", c: "var(--blue-1)" },
+    { k: 1, min: 1, label: "1–5%", c: "var(--blue-2)" },
+    { k: 2, min: 0.1, label: "0,1–1%", c: "var(--blue-3)" },
+    { k: 3, min: 0.01, label: "0,01–0,1%", c: "var(--blue-4)" },
+    { k: 4, min: 0, label: "Meno dello 0,01%", c: "var(--blue-5)" }
+  ];
+  function pagClass(d) {
+    if (!d.date) return PAG[3];
+    if (d.date <= DEAD) return PAG[0];
+    if (d.date <= JUN) return PAG[1];
+    return PAG[2];
+  }
+  function quoClass(d) { return QUO.find(function (c) { return d.q >= c.min; }); }
+  function color(d) { return d ? (mode === "pag" ? pagClass(d).c : quoClass(d).c) : "var(--grey-5)"; }
+
+  Promise.all([R.loadCSV("../data/onu-quote.csv"), fetch("../data/onu-mondo.json").then(function (r) { return r.json(); })]).then(function (res) {
+    var data = res[0].map(function (r) {
+      return {
+        name: r["Paese"], iso2: r["ISO2"], id: r["ISO numerico"],
+        q: R.num(r["Quota (%)"]), amt: +r["Importo 2026 (dollari)"],
+        est: r["Importo stimato"] === "sì", date: r["Data pagamento"] ? parseD(r["Data pagamento"]) : null
+      };
+    });
+    var byId = new Map(data.map(function (d) { return [d.id, d]; }));
+    var byName = new Map(data.map(function (d) { return [d.name.toLowerCase(), d]; }));
+    var world = res[1];
+    var feats = topojson.feature(world, world.objects.countries).features.map(rewind);
+
+    var paid = data.filter(function (d) { return d.date; });
+    var unpaid = data.filter(function (d) { return !d.date; });
+    var qUnpaid = d3.sum(unpaid, function (d) { return d.q; });
+    var us = data.find(function (d) { return d.iso2 === "US"; });
+
+    d3.select("#title").text("Hanno saldato " + paid.length + " Paesi su " + data.length + ", ma non il primo contribuente");
+    function setSub() {
+      d3.select("#sub").text(mode === "pag"
+        ? "Quando ogni Stato ha pagato per intero la quota 2026 del bilancio ordinario dell'Onu. Chi non ha ancora saldato vale il " + fmt(qUnpaid, 1) + "% del bilancio, gli Stati Uniti da soli il " + fmt(us.q, 0) + "%"
+        : "Quota del bilancio ordinario dell'Onu che ogni Stato deve versare nel triennio 2025-2027, calcolata soprattutto sul reddito nazionale");
+    }
+    setSub();
+
+    d3.select("#list").selectAll("option").data(data.slice().sort(function (a, b) { return a.name.localeCompare(b.name, "it"); }))
+      .join("option").attr("value", function (d) { return d.name; });
+
+    var host = document.getElementById("chart");
+    var tip = R.tooltip(host);
+    var paths, active = null;
+    R.dismissOutside(host, function () { tip.hide(); setActive(null); });
+
+    function tipFor(d) {
+      var rows = [["Quota", qtxt(d.q)], [d.est ? "Da versare (circa)" : "Versati", money(d.amt) + " $"]];
+      var note;
+      if (d.date) note = "Quota 2026 saldata " + ilData(d.date) + (d.date <= DEAD ? ", entro la scadenza" : "");
+      else note = "Al 9 dicembre non ha ancora versato per intero la quota 2026";
+      if (d.iso2 === "US") note += ". A settembre ha versato 725 milioni, destinati in gran parte agli arretrati degli anni precedenti";
+      return R.tipHTML({ title: d.name, value: qtxt(d.q), unit: "del bilancio Onu", rows: rows.slice(1), note: note });
+    }
+    function pickText(d) {
+      if (!d) { d3.select("#pick").html(""); return; }
+      var t = "<b>" + d.name + "</b> deve il " + qtxt(d.q) + " del bilancio, " + (d.est ? "circa " : "") + money(d.amt) + " di dollari nel 2026. ";
+      t += d.date ? "Ha saldato " + ilData(d.date) + "." : "Al 9 dicembre non ha ancora saldato l'intera quota.";
+      d3.select("#pick").html(t);
+    }
+    function setActive(d) {
+      active = d;
+      if (!paths) return;
+      paths.classed("is-on", function (f) { return d && f.d === d; })
+        .classed("is-dimmed", function (f) { return d && f.d !== d; });
+      if (d) paths.filter(function (f) { return f.d === d; }).raise();
+    }
+
+    function legend() {
+      var cls = mode === "pag" ? PAG : QUO;
+      d3.select("#legend").selectAll("span").data(cls, function (c) { return c.label; }).join(function (e) {
+        var s = e.append("span"); s.append("i"); s.append("em").style("font-style", "normal"); return s;
+      }).each(function (c) {
+        var s = d3.select(this);
+        s.select("i").style("background", c.c);
+        var n = data.filter(function (d) { return (mode === "pag" ? pagClass(d) : quoClass(d)) === c; }).length;
+        s.select("em").text(c.label + " (" + n + ")");
+      });
+    }
+    legend();
+
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var H;
+      var fc = { type: "FeatureCollection", features: feats };
+      var proj0 = d3.geoEqualEarth().rotate([-10, 0]).fitWidth(W, fc);
+      var b = d3.geoPath(proj0).bounds(fc);
+      H = Math.ceil(b[1][1] - b[0][1]) + 8;
+      var proj = d3.geoEqualEarth().rotate([-10, 0]).fitExtent([[0, 4], [W, H - 4]], fc);
+      var path = d3.geoPath(proj);
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H)
+        .attr("role", "img")
+        .attr("aria-label", "Mappa del mondo: " + paid.length + " Stati su " + data.length + " hanno saldato la quota 2026 del bilancio Onu; tra chi non ha pagato ci sono gli Stati Uniti, che devono il " + fmt(us.q, 0) + "%.");
+      svg.append("title").text("Pagamenti delle quote 2026 al bilancio dell'Onu");
+      feats.forEach(function (f) { f.d = byId.get(f.id) || null; });
+      paths = svg.append("g").selectAll("path").data(feats).join("path")
+        .attr("class", "country mark").attr("d", path)
+        .style("fill", function (f) { return color(f.d); });
+      R.enter(paths, phase, function (s) { s.attr("opacity", 0); }, function (s) { s.attr("opacity", 1); });
+
+      paths.filter(function (f) { return f.d; })
+        .on("pointermove pointerdown", function (ev, f) {
+          setActive(f.d);
+          var p = d3.pointer(ev, host);
+          tip.show(tipFor(f.d), p[0], p[1]);
+        })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); setActive(null); } });
+      if (active) setActive(active);
+    });
+
+    function recolor() {
+      setSub(); legend();
+      paths.transition().duration(R.reduced ? 0 : 400).style("fill", function (f) { return color(f.d); });
+    }
+    d3.selectAll(".seg button").on("click", function () {
+      mode = this.getAttribute("data-m");
+      d3.selectAll(".seg button").attr("aria-pressed", function () { return this.getAttribute("data-m") === mode; });
+      recolor();
+    });
+    d3.select("#q").on("input change", function () {
+      var d = byName.get(this.value.trim().toLowerCase());
+      if (d) { setActive(d); pickText(d); tip.hide(); }
+      else if (!this.value) { setActive(null); pickText(null); }
+      R.scheduleHeight();
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>

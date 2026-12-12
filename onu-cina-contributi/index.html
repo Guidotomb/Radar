@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quote obbligatorie e contributi totali all'Onu – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title" id="title">&nbsp;</h1>
+    <p class="r-sub" id="sub">&nbsp;</p>
+  </header>
+
+  <figure class="r-chart" id="chart" style="margin-top:22px"></figure>
+  <p class="r-note" id="note"></p>
+
+  <footer class="r-foot">
+    <span>Fonte: Onu, Chief Executives Board (contributi 2025); risoluzione A/RES/79/249</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var TOTAL = 40751; // milioni di dollari versati da tutti i governi al sistema Onu nel 2025
+  R.loadCSV("../data/onu-contributi.csv").then(function (rows) {
+    var data = rows.map(function (r) {
+      var c = R.num(r["Contributi totali 2025 (milioni di dollari)"]);
+      return { name: r["Paese"], iso2: r["ISO2"], q: R.num(r["Quota obbligatoria (%)"]), c: c, s: c / TOTAL * 100 };
+    });
+    data.forEach(function (d) { d.ratio = d.s / d.q; });
+    var cn = data.find(function (d) { return d.iso2 === "CN"; });
+    var it = data.find(function (d) { return d.iso2 === "IT"; });
+    var se = data.find(function (d) { return d.iso2 === "SE"; });
+
+    d3.select("#title").text("La Cina deve un quinto delle quote Onu, ma porta meno di " + Math.ceil(cn.s) + " dollari su 100");
+    d3.select("#sub").text("Ogni Paese deve versare una quota fissa del bilancio Onu, in base al reddito. Poi può donare quanto vuole ad agenzie come Pam, Unicef e Unhcr. Qui, per i venti governi che versano di più, il peso nelle quote obbligatorie e il peso su tutto il denaro che arriva al sistema Onu");
+    d3.select("#note").text("Chi sta sopra la linea tratteggiata dà all'Onu più di quanto sia obbligato a dare, aggiungendo donazioni volontarie; chi sta sotto dà meno. La Svezia, per esempio, deve lo " + fmt(se.q, 1) + "% delle quote ma vale il " + fmt(se.s, 1) + "% di tutti i contributi. Gli assi sono in scala logaritmica, per far stare insieme Paesi grandi e piccoli. Totale versato da tutti i governi nel 2025: " + fmt(TOTAL / 1000, 1) + " miliardi di dollari.");
+
+    var host = document.getElementById("chart");
+    var tip = R.tooltip(host);
+    var clearActive = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clearActive(); });
+
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var m = { top: 10, right: 16, bottom: 44, left: 44 };
+      var H = narrow ? W + 10 : Math.min(470, W * 0.68);
+      var w = W - m.left - m.right, h = H - m.top - m.bottom;
+      var x = d3.scaleLog().domain([0.15, 30]).range([0, w]);
+      var y = d3.scaleLog().domain([0.9, 25]).range([h, 0]);
+      var ticks = [0.2, 0.5, 1, 2, 5, 10, 20];
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Grafico a dispersione: la Cina deve il " + fmt(cn.q, 0) + "% delle quote obbligatorie dell'Onu ma vale il " + fmt(cn.s, 1) + "% dei contributi totali del 2025. L'Italia è vicina alla diagonale.");
+      svg.append("title").text("Quota obbligatoria e peso sui contributi totali all'Onu");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+
+      var gx = g.append("g").attr("class", "grid");
+      gx.selectAll("line.v").data(ticks).join("line").attr("class", "v")
+        .attr("y1", 0).attr("y2", h).attr("x1", function (d) { return Math.round(x(d)) + .5; }).attr("x2", function (d) { return Math.round(x(d)) + .5; });
+      gx.selectAll("line.h").data(ticks.filter(function (t) { return t >= 1; })).join("line").attr("class", "h")
+        .attr("x1", 0).attr("x2", w).attr("y1", function (d) { return Math.round(y(d)) + .5; }).attr("y2", function (d) { return Math.round(y(d)) + .5; });
+      g.append("g").selectAll("text").data(ticks.filter(function (t) { return !narrow || t !== 0.5; })).join("text").attr("class", "tick-label")
+        .attr("x", function (d) { return x(d); }).attr("y", h + 18).attr("text-anchor", "middle").text(function (d) { return fmt(d, d < 1 ? 1 : 0) + "%"; });
+      g.append("g").selectAll("text").data(ticks.filter(function (t) { return t >= 1; })).join("text").attr("class", "tick-label")
+        .attr("x", -8).attr("y", function (d) { return y(d); }).attr("dy", ".35em").attr("text-anchor", "end").text(function (d) { return fmt(d, 0) + "%"; });
+      g.append("text").attr("class", "tick-label").attr("x", w).attr("y", h + 38).attr("text-anchor", "end").text("Peso nelle quote obbligatorie →");
+      g.append("text").attr("class", "tick-label").attr("x", 0).attr("y", -2).attr("dx", 4).attr("dy", "0.9em").text("↑ Peso su tutti i contributi versati");
+
+      // diagonale: chi dà esattamente quanto deve
+      var diag = g.append("g").attr("class", "anno");
+      diag.append("line").attr("class", "dash").attr("x1", x(0.9)).attr("y1", y(0.9)).attr("x2", x(25)).attr("y2", y(25));
+      diag.append("text").attr("x", x(14)).attr("y", y(14)).attr("dy", -8).attr("text-anchor", "end").style("fill", "var(--ink-2)").text("Dà quanto deve");
+      R.enter(diag, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * .3);
+
+      var r = narrow ? 5 : 6;
+      var pts = g.append("g").selectAll("circle").data(data).join("circle").attr("class", "mark")
+        .attr("cx", function (d) { return x(d.q); }).attr("cy", function (d) { return y(d.s); }).attr("r", r)
+        .style("fill", function (d) { return d === cn ? "var(--red)" : (d === it ? "var(--blue-1)" : (d.s >= d.q ? "var(--blue-3)" : "var(--grey-3)")); })
+        .style("stroke", "var(--bg)").attr("stroke-width", 1.25);
+      R.enter(pts, phase, function (s) { s.attr("r", 0); }, function (s) { s.attr("r", r); });
+
+      var show = narrow ? ["CN", "US", "IT", "SE", "DE", "CO"] : ["CN", "US", "IT", "SE", "NO", "DE", "JP", "CO"];
+      var off = { CN: [-10, 4, "end"], US: [-10, -8, "end"], IT: [10, 14, "start"], SE: [10, 4, "start"], NO: [-10, 4, "end"], DE: [10, -4, "start"], JP: [10, 12, "start"], CO: [10, 4, "start"] };
+      var labs = g.append("g").selectAll("text").data(data.filter(function (d) { return show.indexOf(d.iso2) >= 0; })).join("text")
+        .attr("class", function (d) { return d === cn || d === it ? "series-label" : "series-label--sub"; })
+        .attr("x", function (d) { return x(d.q) + off[d.iso2][0]; }).attr("y", function (d) { return y(d.s) + off[d.iso2][1]; })
+        .attr("text-anchor", function (d) { return off[d.iso2][2]; })
+        .style("paint-order", "stroke").style("stroke", "var(--bg)").style("stroke-width", "3px")
+        .text(function (d) { return d.name; });
+      R.enter(labs, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * .8);
+
+      function activate(d) {
+        pts.classed("is-dimmed", function (p) { return p !== d; });
+        labs.classed("is-dimmed", function (p) { return p !== d; });
+        var note;
+        if (d.ratio >= 1.15) note = "Dà all'Onu " + fmt(d.ratio, 1) + " volte quanto è obbligato a dare";
+        else if (d.ratio <= 0.87) note = "Dà all'Onu meno di quanto pesa nelle quote obbligatorie";
+        else note = "Dà all'Onu più o meno quanto pesa nelle quote";
+        tip.show(R.tipHTML({
+          title: d.name, value: fmt(d.c >= 1000 ? d.c / 1000 : d.c, d.c >= 1000 ? 1 : 0), unit: d.c >= 1000 ? "miliardi di $ versati nel 2025" : "milioni di $ versati nel 2025",
+          rows: [["Peso nelle quote obbligatorie", fmt(d.q, d.q < 1 ? 2 : 1) + "%"], ["Peso su tutti i contributi", fmt(d.s, 1) + "%"]], note: note
+        }), x(d.q) + m.left, y(d.s) + m.top);
+      }
+      clearActive = function () { pts.classed("is-dimmed", false); labs.classed("is-dimmed", false); };
+      var vor = d3.Delaunay.from(data, function (d) { return x(d.q); }, function (d) { return y(d.s); }).voronoi([-10, -10, w + 10, h + 10]);
+      g.append("g").selectAll("path").data(data).join("path").attr("class", "hit").attr("d", function (d, i) { return vor.renderCell(i); })
+        .on("pointermove pointerdown", function (ev, d) { activate(d); })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clearActive(); } });
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>
