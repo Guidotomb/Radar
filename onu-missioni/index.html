@@ -57,7 +57,7 @@
   Promise.all([R.loadCSV("../data/onu-missioni.csv"), fetch("../data/onu-mondo.json").then(function (r) { return r.json(); })]).then(function (res) {
     var data = res[0].map(function (r) {
       return { code: r["Sigla"], name: r["Missione"], place: r["Luogo"], lat: R.num(r["Lat"]), lon: R.num(r["Lon"]),
-        prev: R.num(r["Periodi precedenti (milioni)"]), cur: R.num(r["2026-27 (milioni)"]), v: R.num(r["Totale (milioni)"]) };
+        prev: R.num(r["Periodi precedenti (milioni)"]), cur: R.num(r["2026-27 (milioni)"]), v: R.num(r["Totale (milioni)"]), what: r["Cosa fa"] };
     }).sort(function (a, b) { return b.v - a.v; });
     var tot = d3.sum(data, function (d) { return d.v; });
     var big = data[0];
@@ -118,7 +118,7 @@
       function activate(d) {
         bubs.classed("is-dimmed", function (p) { return p !== d; });
         tip.show(R.tipHTML({ title: d.name, value: fmt(d.v, 1), unit: "milioni di $",
-          rows: [["Anni precedenti", fmt(d.prev, 1) + " mln"], ["Bilancio 2026-27", fmt(d.cur, 1) + " mln"]], note: d.place + " · sigla " + d.code }), d.x, d.y);
+          rows: [["Anni precedenti", fmt(d.prev, 1) + " mln"], ["Bilancio 2026-27", fmt(d.cur, 1) + " mln"]], note: d.what + ". " + d.place + ", sigla " + d.code }), d.x, d.y);
       }
       clearActive = function () { bubs.classed("is-dimmed", false); };
       bubs.on("pointermove pointerdown", function (ev, d) { activate(d); })
