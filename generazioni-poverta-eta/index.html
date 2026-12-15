@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Povertà assoluta per età nel 2025 – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+  .grid-head { font-size: 14px; font-weight: 600; fill: var(--ink); }
+  .grid-num { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; fill: var(--ink); }
+  .grid-cap { font-size: 12px; fill: var(--ink-2); }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">In povertà un giovane su otto, un anziano su sedici</h1>
+    <p class="r-sub">Se ogni fascia d'età fosse un gruppo di 100 persone: quante vivono in povertà assoluta. Dati 2025</p>
+  </header>
+
+  <figure class="r-chart" id="chart"></figure>
+  <div class="r-key">
+    <span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="var(--ink-2)"/></svg>Una persona in povertà assoluta</span>
+    <span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4.25" fill="none" stroke="var(--grey-light)" stroke-width="1.5"/></svg>Una persona non povera</span>
+    <span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4.25" fill="none" stroke="var(--grey-light)" stroke-width="1.5"/><path d="M6,6V1A5,5 0 0 1 11,6Z" fill="var(--ink-2)"/></svg>Frazione di persona (decimali)</span>
+  </div>
+
+  <footer class="r-foot">
+    <span>Fonte: Istat, La povertà in Italia – Anno 2025</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  R.loadCSV("../data/generazioni-poverta-eta-2025.csv").then(function (rows) {
+    var all = rows.map(function (r) {
+      return { k: r["Classe"], v: R.num(r["Incidenza (%)"]), n: R.num(r["Persone (migliaia)"]) };
+    });
+    var tot = all.find(function (d) { return d.k === "Totale"; });
+    var data = all.filter(function (d) { return d !== tot; });
+    var young = data.find(function (d) { return d.k === "18-34 anni"; });
+    var old = data.find(function (d) { return d.k === "65 anni e più"; });
+    function color(d) { return d === young ? "var(--red)" : d === old ? "var(--blue)" : "var(--grey-dark)"; }
+    function oneIn(v) { return Math.round(100 / v); }
+    function people(d) { return d.n == null ? null : d.n >= 1000 ? fmt(d.n / 1000, 1) + " milioni" : fmt(d.n, 0) + "mila"; }
+    var arc = d3.arc().innerRadius(0);
+
+    var host = document.getElementById("chart");
+    var tip = R.tooltip(host);
+    var clear = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var cols = narrow ? 2 : 4;
+      var gapX = narrow ? 20 : 24, gapY = 30;
+      var cellW = (W - gapX * (cols - 1)) / cols;
+      var step = Math.min(cellW / 10, 17);
+      var r = step * 0.36;
+      var gridW = step * 10;
+      var headH = 84;
+      var cellH = headH + gridW;
+      var rowsN = Math.ceil(data.length / cols);
+      var H = rowsN * cellH + (rowsN - 1) * gapY + 4;
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Su 100 persone di ogni fascia d'età, nel 2025 sono in povertà assoluta: " +
+          data.map(function (d) { return fmt(d.v, 1) + " tra " + (d.k === "Minori" ? "i minori" : "le persone di " + d.k); }).join(", ") + ".");
+      svg.append("title").text("Povertà assoluta su 100 persone per classe d'età, 2025");
+
+      var cells = svg.selectAll("g.cell").data(data).join("g").attr("class", "cell mark")
+        .attr("transform", function (d, i) {
+          var cx = (i % cols) * (cellW + gapX), cy = Math.floor(i / cols) * (cellH + gapY);
+          return "translate(" + cx + "," + cy + ")";
+        });
+
+      cells.append("text").attr("class", "grid-head").attr("y", 14)
+        .style("fill", function (d) { return d === young ? "var(--red)" : null; })
+        .text(function (d) { return d.k; });
+      var nums = cells.append("text").attr("class", "grid-num").attr("y", 50).style("fill", color);
+      nums.each(function (d) { R.countUp(d3.select(this), d.v, function (v) { return fmt(v, 1); }, phase); });
+      cells.append("text").attr("class", "grid-cap").attr("y", 70)
+        .text(function (d) { return "su 100, circa uno su " + oneIn(d.v); });
+
+      // griglia 10 x 10: si riempie dall'alto a sinistra
+      cells.each(function (d) {
+        var g = d3.select(this).append("g").attr("transform", "translate(0," + headH + ")");
+        var full = Math.floor(d.v), frac = d.v - full;
+        var pts = d3.range(100).map(function (i) { return { i: i, x: (i % 10) * step + step / 2, y: Math.floor(i / 10) * step + step / 2 }; });
+        g.selectAll("circle").data(pts).join("circle")
+          .attr("cx", function (p) { return p.x; }).attr("cy", function (p) { return p.y; })
+          .attr("r", r - 0.75).style("fill", "none").style("stroke", "var(--grey-light)").attr("stroke-width", 1.5);
+        var on = g.selectAll("circle.on").data(pts.slice(0, full)).join("circle").attr("class", "on")
+          .attr("cx", function (p) { return p.x; }).attr("cy", function (p) { return p.y; })
+          .attr("r", r).style("fill", color(d));
+        R.enter(on, phase, function (s) { s.style("opacity", 0); }, function (s) {
+          (s.delay ? s.delay(function (p) { return p.i * 35; }) : s).style("opacity", 1);
+        });
+        if (frac > 0.001) {
+          var p = pts[full];
+          var part = g.append("path").attr("transform", "translate(" + p.x + "," + p.y + ")")
+            .attr("d", arc({ outerRadius: r, startAngle: 0, endAngle: frac * 2 * Math.PI })).style("fill", color(d));
+          R.enter(part, phase, function (s) { s.style("opacity", 0); }, function (s) { (s.delay ? s.delay(full * 35) : s).style("opacity", 1); });
+        }
+      });
+
+      clear = function () { cells.classed("is-dimmed", false); };
+      cells.append("rect").attr("class", "hit").attr("width", cellW).attr("height", cellH)
+        .on("pointerenter pointerdown", function (ev, d) {
+          cells.classed("is-dimmed", function (q) { return q !== d; });
+          var i = data.indexOf(d);
+          var rr = [];
+          if (d.n != null) rr.push(["Persone", people(d)]);
+          rr.push(["Media nazionale", fmt(tot.v, 1) + "%"]);
+          tip.show(R.tipHTML({
+            title: d.k, value: fmt(d.v, 1) + "%", unit: "in povertà assoluta", rows: rr,
+            note: d !== old ? fmt(d.v / old.v, 1) + " volte il valore degli over 65" : "La fascia d'età meno colpita"
+          }), (i % cols) * (cellW + gapX) + cellW / 2, Math.floor(i / cols) * (cellH + gapY) + headH);
+        })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>

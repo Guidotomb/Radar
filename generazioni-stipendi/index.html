@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lavorare non basta: stipendi reali per età – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Under 30, lo stipendio reale è sceso di oltre il 17% dagli anni Ottanta</h1>
+    <p class="r-sub">Retribuzione netta mensile dei lavoratori dipendenti in euro del 2022, al netto dell'inflazione: media degli anni Ottanta e 2022</p>
+  </header>
+
+  <div class="r-big" id="big" aria-hidden="true">
+    <span><span class="r-big__num" id="big-num">&nbsp;</span> <span class="r-big__unit">€</span></span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <figure class="r-chart" id="var">
+    <p class="r-chart__head">Quanto è cambiato lo stipendio, per età</p>
+    <p class="r-chart__sub">Variazione tra la media degli anni Ottanta e il 2022</p>
+  </figure>
+  <div class="r-key"><span><i class="sw sw--hatch" style="background:repeating-linear-gradient(135deg,var(--grey-light) 0 2px,var(--bg) 2px 4px);border-color:var(--grey)"></i>Valore arrotondato dalla fonte</span></div>
+
+  <figure class="r-chart" id="gap">
+    <p class="r-chart__head">Rispetto ai colleghi più anziani i giovani guadagnano sempre meno</p>
+    <p class="r-chart__sub">Per ogni 100 euro di stipendio di un lavoratore tra i 51 e i 65 anni, quanti ne prende un collega più giovane</p>
+    <div class="r-key" style="margin:0 0 4px">
+      <span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="var(--bg)" stroke="var(--ink-2)" stroke-width="1.75"/></svg>Anni Ottanta</span>
+      <span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="var(--ink-2)"/></svg>2022</span>
+    </div>
+  </figure>
+
+  <footer class="r-foot">
+    <span>Fonte: Osservatorio sui conti pubblici italiani (Università Cattolica) su dati Banca d'Italia, Indagine sui bilanci delle famiglie</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  R.loadCSV("../data/generazioni-stipendi.csv").then(function (rows) {
+    var data = rows.map(function (r) {
+      var a = R.num(r["Anni Ottanta (euro)"]), b = R.num(r["2022 (euro)"]);
+      var v = a != null && b != null ? (b / a - 1) * 100 : R.num(r["Variazione (%)"]);
+      return {
+        k: r["Età"], a: a, b: b, v: v, approx: r["Arrotondato"] === "sì",
+        r80: R.num(r["Rapporto con 51-65 anni, anni Ottanta (%)"]), r22: R.num(r["Rapporto con 51-65 anni, 2022 (%)"])
+      };
+    });
+    var young = data[0];
+    function vtxt(d) { return (d.approx ? "circa " : "") + "−" + fmt(Math.abs(d.v), d.approx ? 0 : 1) + "%"; }
+
+    var bigNum = d3.select("#big-num"), f0 = function (v) { return fmt(v, 0); };
+    d3.select("#big-label").text("al mese per un dipendente under 30 nel 2022, contro " + f0(young.a) + " negli anni Ottanta (" + vtxt(young) + ")");
+    if (R.reduced) bigNum.text(f0(young.b));
+    else { bigNum.text(f0(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, young.b, f0, "play"); }); }
+
+    // ============ Pannello 1: variazione ============
+    var host = document.getElementById("var");
+    var tip = R.tooltip(host);
+    var clear = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+    var defs = d3.select("body").append("svg").attr("width", 0).attr("height", 0).style("position", "absolute");
+    var pat = defs.append("defs").append("pattern").attr("id", "hatch").attr("patternUnits", "userSpaceOnUse")
+      .attr("width", 5).attr("height", 5).attr("patternTransform", "rotate(45)");
+    pat.append("rect").attr("width", 5).attr("height", 5).style("fill", "var(--bg)");
+    pat.append("rect").attr("width", 2).attr("height", 5).style("fill", "var(--grey)");
+
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var labW = narrow ? 104 : 130;
+      var m = { top: 4, right: 70, bottom: 4, left: labW };
+      var row = 40, bh = 22;
+      var H = m.top + m.bottom + row * data.length;
+      var w = W - m.left - m.right;
+      var x = d3.scaleLinear().domain([0, 20]).range([0, w]);
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Grafico a barre: tra gli anni Ottanta e il 2022 lo stipendio reale cala di " +
+          data.map(function (d) { return vtxt(d).replace("−", "") + " per " + d.k.toLowerCase(); }).join(", ") + ".");
+      svg.append("title").text("Variazione dello stipendio netto reale per classe d'età");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+      var yy = function (i) { return i * row + (row - bh) / 2; };
+
+      g.append("g").selectAll("text").data(data).join("text").attr("class", "tick-label")
+        .attr("x", -labW).attr("y", function (d, i) { return yy(i) + bh / 2; }).attr("dy", "0.35em")
+        .style("fill", function (d) { return d === young ? "var(--ink)" : null; })
+        .style("font-weight", function (d) { return d === young ? 600 : null; })
+        .text(function (d) { return d.k; });
+      g.append("line").attr("class", "baseline").attr("x1", 0.5).attr("x2", 0.5).attr("y1", 0).attr("y2", row * data.length);
+
+      var bars = g.append("g").selectAll("path").data(data).join("path").attr("class", "mark")
+        .style("fill", function (d) { return d === young ? "var(--red)" : d.approx ? "url(#hatch)" : "var(--grey)"; })
+        .style("stroke", function (d) { return d.approx ? "var(--grey)" : null; }).attr("stroke-width", 0.75);
+      R.enter(bars, phase,
+        function (s) { s.attr("d", function (d, i) { return R.barPathH(1, yy(i), 0, bh, 2); }); },
+        function (s) { s.attrTween("d", function (d) { var i = data.indexOf(d); return function (t) { return R.barPathH(1, yy(i), x(Math.abs(d.v)) * t, bh, 2); }; }); });
+      var vals = g.append("g").selectAll("text").data(data).join("text").attr("class", "val-label mark")
+        .attr("x", function (d) { return x(Math.abs(d.v)) + 7; }).attr("y", function (d, i) { return yy(i) + bh / 2; }).attr("dy", "0.35em")
+        .style("fill", function (d) { return d === young ? "var(--red)" : null; })
+        .text(function (d) { return (d.approx ? "≈ " : "") + "−" + fmt(Math.abs(d.v), d.approx ? 0 : 1) + "%"; });
+      R.enter(vals, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 0.7);
+
+      clear = function () { bars.classed("is-dimmed", false); vals.classed("is-dimmed", false); };
+      g.append("g").selectAll("rect").data(data).join("rect").attr("class", "hit")
+        .attr("x", -labW).attr("width", W).attr("y", function (d, i) { return i * row; }).attr("height", row)
+        .on("pointerenter pointerdown", function (ev, d) {
+          bars.classed("is-dimmed", function (q) { return q !== d; });
+          vals.classed("is-dimmed", function (q) { return q !== d; });
+          var i = data.indexOf(d);
+          var rr = d.a != null ? [["Anni Ottanta", f0(d.a) + " €"], ["2022", f0(d.b) + " €"], ["Differenza", "−" + f0(d.a - d.b) + " € al mese"]] : [];
+          tip.show(R.tipHTML({
+            title: d.k, value: vtxt(d), unit: "stipendio netto reale", rows: rr,
+            note: d.approx ? "La fonte riporta solo la variazione percentuale, arrotondata" : null
+          }), Math.min(x(Math.abs(d.v)) + m.left, W - 20), yy(i) + m.top);
+        })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+    });
+
+    // ============ Pannello 2: rapporto con i 51-65enni ============
+    var gd = data.filter(function (d) { return d.r80 != null && d.k !== "51-65 anni"; });
+    var host2 = document.getElementById("gap");
+    var tip2 = R.tooltip(host2);
+    var clear2 = function () {};
+    R.dismissOutside(host2, function () { tip2.hide(); clear2(); });
+
+    R.responsive(host2, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var labW = narrow ? 104 : 130;
+      var m = { top: 30, right: 40, bottom: 26, left: labW };
+      var row = 40;
+      var H = m.top + m.bottom + row * gd.length;
+      var w = W - m.left - m.right;
+      var x = d3.scaleLinear().domain(narrow ? [55, 110] : [60, 108]).range([0, w]);
+      var ticks = narrow ? [60, 80, 100] : [60, 70, 80, 90, 100];
+
+      d3.select(host2).select("svg.r-svg").remove();
+      var svg = d3.select(host2).insert("svg", ".r-tip").attr("class", "r-svg").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Grafico a punti: per ogni 100 euro di un lavoratore di 51-65 anni, un under 30 ne prendeva " + young.r80 + " negli anni Ottanta e " + young.r22 + " nel 2022.");
+      svg.append("title").text("Stipendio di ogni fascia per 100 euro di un lavoratore di 51-65 anni");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+      var cy = function (i) { return i * row + row / 2 + 6; };
+
+      g.append("g").attr("class", "grid").selectAll("line").data(ticks).join("line")
+        .attr("x1", function (d) { return Math.round(x(d)) + 0.5; }).attr("x2", function (d) { return Math.round(x(d)) + 0.5; })
+        .attr("y1", 0).attr("y2", row * gd.length);
+      g.append("g").selectAll("text").data(ticks).join("text").attr("class", "tick-label").attr("text-anchor", "middle")
+        .attr("x", function (d) { return x(d); }).attr("y", row * gd.length + 18).text(function (d) { return d + " €"; });
+      var an = g.append("g").attr("class", "anno");
+      var x100 = Math.round(x(100)) + 0.5;
+      an.append("line").attr("class", "dash").attr("x1", x100).attr("x2", x100).attr("y1", -10).attr("y2", row * gd.length);
+      an.append("text").attr("x", x100 + 4).attr("y", -16).attr("text-anchor", "end").style("fill", "var(--ink-2)")
+        .text(narrow ? "100 € di un 51-65enne" : "100 € = stipendio di un 51-65enne");
+
+      g.append("g").selectAll("text").data(gd).join("text").attr("class", "tick-label")
+        .attr("x", -labW).attr("y", function (d, i) { return cy(i); }).attr("dy", "0.35em")
+        .style("fill", function (d) { return d === young ? "var(--ink)" : null; })
+        .style("font-weight", function (d) { return d === young ? 600 : null; })
+        .text(function (d) { return d.k; });
+
+      var items = g.append("g").selectAll("g").data(gd).join("g").attr("class", "mark");
+      items.append("line").attr("y1", function (d, i) { return cy(i); }).attr("y2", function (d, i) { return cy(i); })
+        .attr("x1", function (d) { return x(d.r80); }).attr("x2", function (d) { return x(d.r80); })
+        .style("stroke", function (d) { return d === young ? "var(--red)" : "var(--grey)"; }).attr("stroke-width", 2);
+      items.append("circle").attr("class", "p80").attr("cx", function (d) { return x(d.r80); }).attr("cy", function (d, i) { return cy(i); }).attr("r", 5)
+        .style("fill", "var(--bg)").style("stroke", function (d) { return d === young ? "var(--red)" : "var(--grey)"; }).attr("stroke-width", 1.75);
+      items.append("circle").attr("class", "p22").attr("cy", function (d, i) { return cy(i); }).attr("r", 5.5)
+        .attr("cx", function (d) { return x(d.r80); })
+        .style("fill", function (d) { return d === young ? "var(--red)" : "var(--grey-dark)"; }).style("stroke", "var(--bg)").attr("stroke-width", 1.25);
+      R.enter(items.select("line"), phase, function (s) { s.attr("x2", function (d) { return x(d.r80); }); }, function (s) { s.attr("x2", function (d) { return x(d.r22); }); });
+      R.enter(items.select(".p22"), phase, function (s) { s.attr("cx", function (d) { return x(d.r80); }); }, function (s) { s.attr("cx", function (d) { return x(d.r22); }); });
+
+      // valori diretti su ogni riga: a sinistra il 2022, a destra gli anni Ottanta
+      var vl = g.append("g");
+      gd.forEach(function (d, i) {
+        vl.append("text").attr("class", "val-label").attr("x", x(d.r22) - 9).attr("y", cy(i)).attr("dy", "0.35em").attr("text-anchor", "end")
+          .style("fill", d === young ? "var(--red)" : null).text(d.r22 + " €");
+        vl.append("text").attr("class", "val-label val-label--muted").attr("x", x(d.r80) + 9).attr("y", cy(i)).attr("dy", "0.35em")
+          .text(d.r80 + " €");
+      });
+      R.enter(vl, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 0.8);
+
+      clear2 = function () { items.classed("is-dimmed", false); };
+      g.append("g").selectAll("rect").data(gd).join("rect").attr("class", "hit")
+        .attr("x", -labW).attr("width", W).attr("y", function (d, i) { return i * row; }).attr("height", row)
+        .on("pointerenter pointerdown", function (ev, d) {
+          items.classed("is-dimmed", function (q) { return q !== d; });
+          var i = gd.indexOf(d);
+          tip2.show(R.tipHTML({
+            title: d.k, value: d.r22 + " €", unit: "ogni 100 € di un 51-65enne, nel 2022",
+            rows: [["Anni Ottanta", d.r80 + " €"], ["Differenza", "−" + (d.r80 - d.r22) + " €"]]
+          }), x(d.r22) + m.left, cy(i) + m.top - 6);
+        })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip2.hide(); clear2(); } });
+    });
+  }).catch(function (e) { R.fail("#var", e); });
+})();
+</script>
+</body>
+</html>

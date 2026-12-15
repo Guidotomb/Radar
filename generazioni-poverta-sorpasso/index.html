@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Il sorpasso: povertà assoluta per età – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title"><span>Vent'anni fa erano più poveri gli anziani.</span><span>Oggi tra i giovani la povertà è doppia rispetto agli over 65</span></h1>
+    <p class="r-sub">Persone in povertà assoluta per classe d'età, in % della fascia</p>
+  </header>
+
+  <div class="r-big" id="big" aria-hidden="true">
+    <span><span class="r-big__num" id="big-num">&nbsp;</span> <span class="r-big__unit">volte</span></span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <figure class="r-chart" id="chart" style="margin-top:20px"></figure>
+  <div class="r-key">
+    <span><i class="sw sw--ring" style="border-color:var(--ink-2)"></i>Vecchia serie Istat, calcolata con un metodo diverso</span>
+    <span><svg width="22" height="10" aria-hidden="true"><line x1="0" y1="5" x2="22" y2="5" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="3 3"/></svg>Anni senza dato pubblicato per la fascia</span>
+  </div>
+
+  <footer class="r-foot">
+    <span>Fonte: Istat, La povertà in Italia (rapporti 2005-2025)</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var SER = [
+    { key: "18-34 anni", label: "18-34 anni", color: "var(--red)", w: 2.5 },
+    { key: "35-64 anni", label: "35-64 anni", color: "var(--grey)", w: 1.75 },
+    { key: "65 anni e più", label: "Over 65", color: "var(--blue)", w: 2.25 }
+  ];
+
+  R.loadCSV("../data/generazioni-poverta-serie.csv").then(function (rows) {
+    var years = rows.map(function (r) { return +r["Anno"]; });
+    var series = SER.map(function (s) {
+      var pts = rows.map(function (r) {
+        return { year: +r["Anno"], v: R.num(r[s.key]), old: r["Serie"] === "vecchia", s: s };
+      }).filter(function (d) { return d.v != null; });
+      return Object.assign({}, s, { pts: pts });
+    });
+    var young = series[0], old = series[2];
+    var y0 = young.pts[0], o0 = old.pts[0];
+    var yL = young.pts[young.pts.length - 1], oL = old.pts[old.pts.length - 1];
+    var ratio = yL.v / oL.v;
+
+    // big number
+    var bigNum = d3.select("#big-num"), f1 = function (v) { return fmt(v, 1); };
+    d3.select("#big-label").text("il rischio di povertà assoluta di un giovane di 18-34 anni rispetto a un over 65 nel " + yL.year +
+      " (" + fmt(yL.v, 1) + "% contro " + fmt(oL.v, 1) + "%)");
+    if (R.reduced) bigNum.text(f1(ratio));
+    else { bigNum.text(f1(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, ratio, f1, "play"); }); }
+
+    var host = document.getElementById("chart");
+    var tip = R.tooltip(host);
+    var clearActive = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clearActive(); });
+
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var m = { top: 14, right: narrow ? 70 : 92, bottom: 30, left: 26 };
+      var H = narrow ? 300 : 360;
+      var w = W - m.left - m.right, h = H - m.top - m.bottom;
+      var x = d3.scaleLinear().domain([2004.4, 2025.6]).range([0, w]);
+      var y = d3.scaleLinear().domain([0, 14]).range([h, 0]);
+      var yTicks = narrow ? [0, 4, 8, 12] : [0, 2, 4, 6, 8, 10, 12, 14];
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Grafico a linee: nel " + y0.year + " era in povertà assoluta il " + fmt(y0.v, 1) + "% dei giovani di 18-34 anni e il " +
+          fmt(o0.v, 1) + "% degli over 65. Nel " + yL.year + " i giovani sono al " + fmt(yL.v, 1) + "%, gli over 65 al " + fmt(oL.v, 1) + "%.");
+      svg.append("title").text("Povertà assoluta per classe d'età, " + y0.year + "-" + yL.year);
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+
+      g.append("g").attr("class", "grid").selectAll("line").data(yTicks).join("line")
+        .attr("x1", 0).attr("x2", w)
+        .attr("y1", function (d) { return Math.round(y(d)) + 0.5; }).attr("y2", function (d) { return Math.round(y(d)) + 0.5; })
+        .attr("class", function (d) { return d === 0 ? "baseline" : null; });
+      g.append("g").selectAll("text").data(yTicks).join("text").attr("class", "tick-label")
+        .attr("x", -8).attr("y", function (d) { return y(d); }).attr("dy", "0.35em").attr("text-anchor", "end")
+        .text(function (d) { return fmt(d, 0); });
+
+      var xt = narrow ? [2005, 2010, 2015, 2020, 2025] : [2005, 2008, 2011, 2014, 2017, 2020, 2023, 2025];
+      var xa = g.append("g").attr("transform", "translate(0," + h + ")");
+      xa.selectAll("line").data(xt).join("line")
+        .attr("x1", function (d) { return Math.round(x(d)) + 0.5; }).attr("x2", function (d) { return Math.round(x(d)) + 0.5; })
+        .attr("y1", 0).attr("y2", 5).style("stroke", "var(--ink)");
+      xa.selectAll("text").data(xt).join("text").attr("class", "tick-label")
+        .attr("x", function (d) { return x(d); }).attr("y", 20).attr("text-anchor", "middle")
+        .text(function (d) { return narrow && d !== 2005 && d !== 2025 ? "’" + String(d).slice(2) : d; });
+
+      // annotazione: nel 2005 gli anziani erano i più poveri
+      var an = g.append("g").attr("class", "anno");
+      var ax = x(o0.year), ay = y(o0.v);
+      var ty = narrow ? y(13.3) : y(7.4) - 22;
+      an.append("path").attr("d", "M" + ax + "," + (ay - 7) + "V" + (ty + (narrow ? 42 : 22)));
+      an.append("circle").attr("cx", ax).attr("cy", ay - 7).attr("r", 1.75);
+      an.append("text").attr("x", ax + 6).attr("y", ty).append("tspan").attr("font-weight", 600)
+        .text("Nel " + o0.year + " gli anziani");
+      an.append("text").attr("x", ax + 6).attr("y", ty + 17)
+        .text("erano più poveri dei giovani").call(R.wrap, narrow ? 150 : 220);
+      R.enter(an, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 0.4);
+
+      // linee: tratteggio su tutti i punti, linea piena sugli anni consecutivi
+      var line = d3.line().curve(d3.curveMonotoneX).x(function (d) { return x(d.year); }).y(function (d) { return y(d.v); });
+      var lines = g.append("g");
+      series.slice().reverse().forEach(function (s) {
+        var gg = lines.append("g").attr("class", "mark ser").datum(s);
+        gg.append("path").attr("d", line(s.pts)).style("fill", "none").style("stroke", s.color)
+          .attr("stroke-width", 1.5).attr("stroke-dasharray", "3 4").attr("opacity", 0.9);
+        // tratti consecutivi
+        var runs = [], cur = [];
+        s.pts.forEach(function (p, i) {
+          if (i && p.year - s.pts[i - 1].year > 1) { if (cur.length > 1) runs.push(cur); cur = []; }
+          cur.push(p);
+        });
+        if (cur.length > 1) runs.push(cur);
+        runs.forEach(function (r) {
+          var p = gg.append("path").attr("d", line(r)).style("fill", "none").style("stroke", s.color)
+            .attr("stroke-width", s.w).attr("stroke-linecap", "round").attr("stroke-linejoin", "round");
+          var L = p.node().getTotalLength();
+          R.enter(p, phase, function (q) { q.attr("stroke-dasharray", L + " " + L).attr("stroke-dashoffset", L); },
+            function (q) { q.attr("stroke-dashoffset", 0); }, R.DUR * 0.5);
+        });
+        R.enter(gg, phase, function (q) { q.style("opacity", 0); }, function (q) { q.style("opacity", 1); });
+      });
+
+      var allPts = [].concat.apply([], series.map(function (s) { return s.pts; }));
+      var dots = g.append("g").selectAll("circle").data(allPts).join("circle").attr("class", "mark")
+        .attr("cx", function (d) { return x(d.year); }).attr("cy", function (d) { return y(d.v); })
+        .attr("r", 3.5)
+        .style("fill", function (d) { return d.old ? "var(--bg)" : d.s.color; })
+        .style("stroke", function (d) { return d.old ? d.s.color : "var(--bg)"; })
+        .attr("stroke-width", function (d) { return d.old ? 1.75 : 1.25; });
+      R.enter(dots, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 0.6);
+
+      // etichette dirette a destra
+      var labs = series.map(function (s) { var p = s.pts[s.pts.length - 1]; return { s: s, y: y(p.v), v: p.v }; })
+        .sort(function (a, b) { return a.y - b.y; });
+      for (var i = 1; i < labs.length; i++) if (labs[i].y - labs[i - 1].y < 30) labs[i].y = labs[i - 1].y + 30;
+      var lg = g.append("g");
+      labs.forEach(function (l) {
+        var t = lg.append("g").attr("transform", "translate(" + (x(2025) + 9) + "," + l.y + ")");
+        t.append("text").attr("class", "series-label").attr("dy", "0.35em").style("fill", l.s.color === "var(--grey)" ? "var(--ink-2)" : l.s.color)
+          .text(fmt(l.v, 1) + "%");
+        t.append("text").attr("class", "series-label--sub").attr("dy", "1.6em").text(l.s.label);
+      });
+      R.enter(lg, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 0.85);
+
+      // interazione: crosshair sull'anno più vicino
+      var cross = g.append("line").attr("class", "crosshair").attr("y1", 0).attr("y2", h).style("opacity", 0);
+      function activate(yr) {
+        var cx = x(yr);
+        cross.attr("x1", cx).attr("x2", cx).style("opacity", 1);
+        dots.attr("r", function (d) { return d.year === yr ? 5 : 3.5; })
+          .classed("is-dimmed", function (d) { return d.year !== yr; });
+        var row = rows.find(function (r) { return +r["Anno"] === yr; });
+        var isOld = row["Serie"] === "vecchia";
+        var rr = SER.map(function (s) {
+          var v = R.num(row[s.key]);
+          return [s.label, v == null ? "dato non pubblicato" : fmt(v, 1) + "%"];
+        });
+        var yv = R.num(row["18-34 anni"]), ov = R.num(row["65 anni e più"]);
+        tip.show(R.tipHTML({
+          title: String(yr),
+          rows: rr,
+          note: (yv != null && ov != null ? (yv > ov ? "Giovani " + fmt(yv / ov, 1) + " volte più esposti degli over 65" : "Over 65 più esposti dei giovani") : "") +
+            (isOld ? (yv != null && ov != null ? ". " : "") + "Vecchia serie Istat: il confronto con gli anni recenti è indicativo" : "")
+        }), cx + m.left, y(d3.max(rr, function () { return Math.max(yv || 0, ov || 0); })) + m.top);
+      }
+      clearActive = function () { cross.style("opacity", 0); dots.attr("r", 3.5).classed("is-dimmed", false); };
+      g.append("rect").attr("class", "hit").attr("x", -6).attr("y", -m.top).attr("width", w + 12).attr("height", h + m.top)
+        .on("pointermove pointerdown", function (ev) {
+          var mx = d3.pointer(ev, g.node())[0];
+          activate(d3.least(years, function (d) { return Math.abs(x(d) - mx); }));
+        })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clearActive(); } });
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>
