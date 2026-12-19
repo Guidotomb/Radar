@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chi va al museo, per età e sesso – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<link rel="stylesheet" href="../assets/cultura.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">A 18 anni al museo sei ragazze su dieci, quattro ragazzi</h1>
+    <p class="r-sub">Persone che nel 2025 hanno partecipato almeno una volta all'attività, per classe d'età e sesso, in %</p>
+  </header>
+
+  <div class="r-tabs" id="tabs" role="group" aria-label="Scegli l'attività"></div>
+  <figure class="r-chart" id="linee"></figure>
+  <div class="r-key" id="key"></div>
+
+  <footer class="r-foot">
+    <span>Fonte: Istat, Annuario statistico italiano 2026 (indagine Aspetti della vita quotidiana, dati 2025)</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var ATT = [{ k: "Musei", s: "Musei e mostre" }, { k: "Cinema", s: "Cinema" }, { k: "Teatro", s: "Teatro" }];
+  var cur = "Musei";
+
+  R.loadCSV("../data/cultura-eta-sesso.csv").then(function (rows) {
+    var tot = rows.find(function (r) { return r["Età"] === "Totale"; });
+    var data = rows.filter(function (r) { return r["Età"] !== "Totale"; }).map(function (r) {
+      var o = { e: r["Età"] };
+      ATT.forEach(function (a) { o[a.k] = { M: R.num(r[a.k + " maschi"]), F: R.num(r[a.k + " femmine"]), T: R.num(r[a.k + " totale"]) }; });
+      return o;
+    });
+    var tabs = d3.select("#tabs").selectAll("button").data(ATT).join("button").attr("type", "button").text(function (a) { return a.s; })
+      .attr("aria-pressed", function (a) { return a.k === cur ? "true" : "false"; })
+      .on("click", function (ev, a) { cur = a.k; tabs.attr("aria-pressed", function (b) { return b.k === cur ? "true" : "false"; }); redraw("play"); });
+
+    var host = document.getElementById("linee");
+    var tip = R.tooltip(host);
+    var redraw = function () {};
+    R.dismissOutside(host, function () { tip.hide(); d3.select(host).selectAll(".crosshair").style("opacity", 0); });
+
+    R.responsive(host, function (W, phase) {
+      redraw = function (ph) { draw(W, ph); };
+      draw(W, phase);
+    });
+
+    function draw(W, phase) {
+      var narrow = R.isNarrow(W);
+      var m = { top: 30, right: narrow ? 12 : 86, bottom: narrow ? 46 : 34, left: 30 };
+      var H = narrow ? 330 : 380;
+      var w = W - m.left - m.right, h = H - m.top - m.bottom;
+      var x = d3.scalePoint().domain(data.map(function (d) { return d.e; })).range([0, w]).padding(0.2);
+      var y = d3.scaleLinear().domain([0, 100]).range([h, 0]);
+      var line = function (s) { return d3.line().x(function (d) { return x(d.e); }).y(function (d) { return y(d[cur][s]); }).curve(d3.curveMonotoneX)(data); };
+      var gapRow = d3.greatest(data, function (d) { return Math.abs(d[cur].F - d[cur].M); });
+      var T = tot ? { M: R.num(tot[cur + " maschi"]), F: R.num(tot[cur + " femmine"]), T: R.num(tot[cur + " totale"]) } : null;
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", ATT.find(function (a) { return a.k === cur; }).s + " per età: il divario maggiore tra ragazze e ragazzi è a " + gapRow.e + " anni, " + fmt(gapRow[cur].F, 1) + "% contro " + fmt(gapRow[cur].M, 1) + "%.");
+      svg.append("title").text("Partecipazione per età e sesso");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+      var ticks = [0, 25, 50, 75, 100];
+      g.append("g").selectAll("line").data(ticks).join("line").attr("class", function (d) { return d ? "grid" : "baseline"; })
+        .attr("x1", -m.left).attr("x2", w).attr("y1", function (d) { return Math.round(y(d)) + 0.5; }).attr("y2", function (d) { return Math.round(y(d)) + 0.5; });
+      g.append("g").selectAll("text").data(ticks).join("text").attr("class", "tick-label").attr("x", -m.left).attr("y", function (d) { return y(d) - 5; })
+        .text(function (d) { return d + (d === 100 ? "%" : ""); });
+      g.append("g").selectAll("text").data(data).join("text").attr("class", "tick-label").attr("text-anchor", narrow ? "end" : "middle")
+        .attr("transform", function (d) { return "translate(" + x(d.e) + "," + (h + (narrow ? 12 : 18)) + ")" + (narrow ? " rotate(-45)" : ""); })
+        .text(function (d) { return d.e; });
+
+      // area tra le due linee, segnata nel punto di massimo divario
+      var an = g.append("g").attr("class", "anno");
+      var gx = x(gapRow.e);
+      an.append("line").style("stroke", "var(--red)").style("stroke-width", 2).attr("x1", gx).attr("x2", gx)
+        .attr("y1", y(gapRow[cur].F)).attr("y2", y(gapRow[cur].M));
+      var diff = gapRow[cur].F - gapRow[cur].M;
+      var topY = y(Math.max(gapRow[cur].F, gapRow[cur].M));
+      var tx = gx, anchor = gx < 60 ? "start" : (gx > w - 60 ? "end" : "middle");
+      var tt = an.append("text").attr("x", tx).attr("y", topY - 34).attr("text-anchor", anchor);
+      tt.append("tspan").attr("x", tx).attr("font-weight", 600).style("fill", "var(--red)").text((diff > 0 ? "+" : "−") + fmt(Math.abs(diff), 1) + " punti");
+      tt.append("tspan").attr("x", tx).attr("dy", 17).text("a " + gapRow.e + " anni");
+
+      var series = [{ s: "F", lab: "Femmine", c: "var(--blue)" }, { s: "M", lab: "Maschi", c: "var(--grey)" }];
+      var paths = g.append("g").selectAll("path").data(series).join("path").attr("class", "mark")
+        .attr("d", function (s) { return line(s.s); }).style("fill", "none").style("stroke", function (s) { return s.c; }).style("stroke-width", 2.25);
+      R.enter(paths, phase,
+        function (s) { s.each(function () { var L = this.getTotalLength(); d3.select(this).attr("stroke-dasharray", L + " " + L).attr("stroke-dashoffset", L); }); },
+        function (s) { s.attr("stroke-dashoffset", 0); });
+      var pts = g.append("g").selectAll("circle").data(series.flatMap(function (s) { return data.map(function (d) { return { s: s, d: d }; }); })).join("circle")
+        .attr("r", 2.6).attr("cx", function (p) { return x(p.d.e); }).attr("cy", function (p) { return y(p.d[cur][p.s.s]); }).style("fill", function (p) { return p.s.c; });
+      R.enter(pts, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 0.6);
+
+      // etichette dirette
+      var last = data[data.length - 1], first = data[0];
+      if (!narrow) {
+        var lp = series.map(function (s) { return { s: s, y: y(last[cur][s.s]) }; });
+        if (Math.abs(lp[0].y - lp[1].y) < 16) { var mid = (lp[0].y + lp[1].y) / 2, up = last[cur].F >= last[cur].M ? 0 : 1; lp[up].y = mid - 8; lp[1 - up].y = mid + 8; }
+        g.append("g").selectAll("text").data(lp).join("text").attr("class", "series-label").attr("x", x(last.e) + 8).attr("y", function (p) { return p.y; }).attr("dy", "0.35em")
+          .style("fill", function (p) { return p.s.c; }).text(function (p) { return p.s.lab; });
+        d3.select("#key").html("");
+      } else {
+        d3.select("#key").html('<span><i class="sw" style="background:var(--blue)"></i>Femmine</span><span><i class="sw" style="background:var(--grey)"></i>Maschi</span>');
+      }
+      R.enter(an, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 0.8);
+
+      // crosshair
+      var ch = g.append("line").attr("class", "crosshair").attr("y1", 0).attr("y2", h).style("opacity", 0);
+      g.append("rect").attr("class", "hit").attr("x", -10).attr("y", -m.top).attr("width", w + 20).attr("height", h + m.top)
+        .on("pointermove pointerdown", function (ev) {
+          var px = d3.pointer(ev)[0];
+          var d = d3.least(data, function (q) { return Math.abs(x(q.e) - px); });
+          ch.attr("x1", x(d.e)).attr("x2", x(d.e)).style("opacity", 0.35);
+          var v = d[cur];
+          tip.show(R.tipHTML({ title: d.e + " anni", value: fmt(v.T, 1) + "%", unit: "in totale",
+            rows: [["Femmine", fmt(v.F, 1) + "%"], ["Maschi", fmt(v.M, 1) + "%"], ["Differenza", (v.F - v.M >= 0 ? "+" : "−") + fmt(Math.abs(v.F - v.M), 1) + " punti"]],
+            note: T ? "Tutte le età: " + fmt(T.T, 1) + "%" : null }), x(d.e) + m.left, y(Math.max(v.F, v.M)) + m.top);
+        })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); ch.style("opacity", 0); } });
+    }
+  }).catch(function (e) { R.fail("#linee", e); });
+})();
+</script>
+</body>
+</html>

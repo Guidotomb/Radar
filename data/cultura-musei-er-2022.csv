@@ -1,0 +1,457 @@
+Regione;Provincia;Comune;Nome;Tipo;Visitatori;Gratuito;Quota stranieri;Giorni di apertura;Servizi accessibilità;Laboratori scuole;Biglietto cumulativo probabile;Lon;Lat;Codice comune
+Emilia-Romagna;Bologna;Bologna;Pinacoteca Nazionale di Bologna;Museo;86192;no;20;315;4;no;0;11,35339;44,49777;037006
+Emilia-Romagna;Bologna;Marzabotto;Museo Nazionale Etrusco 'Pompeo Aria' e Area Archeologica di Kainua;Area archeologica;6770;no;15;215;3;sì;0;11,20390;44,33668;037036
+Emilia-Romagna;Ferrara;Codigoro;Abbazia di Pomposa e Museo Pomposiano;Monumento;67210;no;30;315;4;sì;0;12,17557;44,83200;038005
+Emilia-Romagna;Ferrara;Ferrara;Museo di Casa Romei;Monumento;18626;no;20;364;7;sì;0;11,62607;44,83328;038008
+Emilia-Romagna;Ferrara;Ferrara;Museo Archeologico Nazionale di Ferrara;Museo;19286;no;30;315;4;no;0;11,62730;44,82727;038008
+Emilia-Romagna;Ferrara;Ferrara;Pinacoteca Nazionale di Ferrara;Museo;48300;no;13;363;4;sì;0;11,62129;44,84209;038008
+Emilia-Romagna;Forli'-Cesena;Galeata;Resti della Citta' Romana di Mevaniola;Area archeologica;1014;sì;5;100;1;sì;0;11,90443;43,98802;040014
+Emilia-Romagna;Forli'-Cesena;Sarsina;Museo Archeologico Nazionale di Sarsina;Museo;2995;no;80;240;3;no;0;12,14381;43,91966;040044
+Emilia-Romagna;Modena;Modena;Galleria Estense;Museo;34313;no;9;363;6;sì;0;10,92096;44,64817;036023
+Emilia-Romagna;Parma;Langhirano;Castello di Torrechiara;Monumento;59622;no;20;274;3;no;0;10,27382;44,65542;034018
+Emilia-Romagna;Piacenza;Bobbio;Museo Nazionale del Castello Malaspina;Monumento;15021;no;20;163;1;no;0;9,38308;44,76798;033005
+Emilia-Romagna;Piacenza;Lugagnano Val d'Arda;Area Archeologica e Antiquarium di Veleia;Area archeologica;5900;no;20;271;5;sì;0;9,72172;44,78477;033026
+Emilia-Romagna;Ravenna;Ravenna;Impianto Portuale Tardo-Romano e Basilica di San Severo;Area archeologica;4406;no;20;130;4;sì;0;12,21799;44,39572;039014
+Emilia-Romagna;Ravenna;Faenza;Museo Dell'Eta' Neoclassica in Romagna in Palazzo Milzetti;Monumento;9053;no;5;323;2;no;0;11,87848;44,28515;039010
+Emilia-Romagna;Ravenna;Ravenna;Basilica di Sant' Apollinare in Classe;Monumento;145514;no;30;363;1;no;0;12,23298;44,38025;039014
+Emilia-Romagna;Ravenna;Ravenna;Battistero degli Ariani;Monumento;46488;no;35;363;1;no;0;12,20241;44,41879;039014
+Emilia-Romagna;Ravenna;Ravenna;Palazzo di Teodorico;Monumento;576;no;30;65;0;no;0;12,20464;44,41610;039014
+Emilia-Romagna;Ravenna;Ravenna;Mausoleo di Teodorico;Monumento;52423;no;35;363;2;no;0;12,20913;44,42503;039014
+Emilia-Romagna;Ravenna;Ravenna;Museo Nazionale di Ravenna;Museo;20577;no;25;315;3;sì;0;12,19589;44,42024;039014
+Emilia-Romagna;Ravenna;Russi;Villa Romana di Russi;Area archeologica;958;no;10;220;2;no;0;12,03156;44,38193;039016
+Emilia-Romagna;Reggio nell'Emilia;Canossa;Castello di Canossa e Museo Nazionale Naborre Campanini;Monumento;12562;no;11;315;0;sì;0;10,45563;44,57598;035018
+Emilia-Romagna;Modena;Sassuolo;Palazzo Ducale;Monumento;18262;no;11;270;4;sì;0;10,78004;44,54239;036040
+Emilia-Romagna;Rimini;San Leo;Fortezza di San Leo;Monumento;49844;no;30;300;0;no;0;12,34607;43,89672;099025
+Emilia-Romagna;Bologna;Bologna;Ex Chiesa di San Mattia;Monumento;16697;sì;10;120;2;no;0;11,33436;44,49349;037006
+Emilia-Romagna;Parma;Parma;Complesso Monumentale della Pilotta (Museo Archeologico Nazionale, Galleria Nazionale, Teatro Farnese);Monumento;130431;no;40;314;4;no;0;10,32618;44,80489;034027
+Emilia-Romagna;Bologna;Anzola dell'Emilia;Museo Archeologico Ambientale - Sede di Anzola Dell'Emilia;Museo;700;sì;5;120;4;sì;0;11,19429;44,54585;037001
+Emilia-Romagna;Bologna;Argelato;Museo Ferruccio Lamborghini;Museo;4500;;;;0;;0;11,36892;44,60690;037002
+Emilia-Romagna;Bologna;Valsamoggia;Museo Civico Archeologico 'A.crespellani';Museo;5214;no;10;320;1;sì;0;11,08348;44,50324;037061
+Emilia-Romagna;Bologna;Bentivoglio;Museo della Civilta' Contadina - Istituzione Villa Smeraldi';Museo;9000;no;5;255;5;sì;0;11,41720;44,60354;037005
+Emilia-Romagna;Bologna;Bologna;Quadreria di Palazzo Magnani;Museo;1083;sì;30;160;4;no;0;11,34867;44,49560;037006
+Emilia-Romagna;Bologna;Bologna;Mambo- Museo d'Arte Moderna di Bologna;Museo;107855;no;23;310;4;sì;0;11,33706;44,50256;037006
+Emilia-Romagna;Bologna;Bologna;Collezioni Comunali d'Arte - Musei Civici d'Arte Antica - Settore Musei Civici Bologna;Museo;46156;no;36;318;2;sì;0;11,34239;44,49394;037006
+Emilia-Romagna;Bologna;Bologna;Museo Medievale - Musei Civici Arte Antica - Settore Musei Civici Bologna;Museo;27795;no;38;318;5;sì;0;11,34213;44,49641;037006
+Emilia-Romagna;Bologna;Bologna;Museo di Palazzo Poggi - Sistema Museale di Ateneo - Universita' di Bologna;Museo;31998;no;58;309;4;no;0;11,35245;44,49684;037006
+Emilia-Romagna;Bologna;Bologna;Casa Carducci;Museo;4403;no;30;234;1;no;0;11,35722;44,48818;037006
+Emilia-Romagna;Bologna;Bologna;Museo Civico Archeologico;Museo;128351;no;10;360;5;sì;0;11,34372;44,49287;037006
+Emilia-Romagna;Bologna;Bologna;Meus - Museo Europeo degli Studenti -Sistema Museale di Ateneo - Universita' di Bologna;Museo;953;no;40;309;4;no;0;11,35252;44,49688;037006
+Emilia-Romagna;Bologna;Bologna;Museo Memoriale della Liberta';Museo;5550;no;10;50;3;no;0;11,40295;44,47875;037006
+Emilia-Romagna;Bologna;Bologna;Museo San Domenico;Monumento;600;sì;40;240;2;no;0;11,34404;44,48946;037006
+Emilia-Romagna;Bologna;Bologna;Museo Ebraico di Bologna;Museo;8336;no;16;250;3;sì;0;11,34789;44,49580;037006
+Emilia-Romagna;Bologna;Bologna;Museo di Speleologia 'L. Fantini';Museo;260;sì;;65;2;no;0;11,33331;44,50232;037006
+Emilia-Romagna;Bologna;Bologna;Museo Tattile di Pittura Antica e Moderna Anteros;Museo;600;sì;5;220;5;sì;0;11,34816;44,48631;037006
+Emilia-Romagna;Bologna;Bologna;Raccolta Lercaro;Museo;5000;sì;30;294;4;sì;0;11,33755;44,49867;037006
+Emilia-Romagna;Bologna;Bologna;Musei Civici d'Arte Antica - Museo d'Arte Industriale 'Davia Bargellini';Museo;30105;sì;40;311;5;sì;0;11,35189;44,49226;037006
+Emilia-Romagna;Bologna;Bologna;Museo della Beata Vergine di San Luca;Museo;650;sì;2;188;2;no;0;11,32980;44,49059;037006
+Emilia-Romagna;Bologna;Bologna;Tesoro Abbaziale Santo Stefano;Museo;70000;sì;40;312;2;no;0;11,34879;44,49178;037006
+Emilia-Romagna;Bologna;Bologna;Museo Internazionale e Biblioteca della Musica;Museo;49730;no;30;325;4;sì;0;11,35021;44,49288;037006
+Emilia-Romagna;Bologna;Bologna;Museo del Patrimonio Industriale;Museo;14618;no;20;230;7;sì;0;11,33442;44,52181;037006
+Emilia-Romagna;Bologna;Bologna;Museo Ducati;Museo;38328;no;49;170;3;sì;0;11,26860;44,51630;037006
+Emilia-Romagna;Bologna;Bologna;Museo Civico del Risorgimento;Museo;4403;no;7;200;2;no;0;11,35722;44,48818;037006
+Emilia-Romagna;Bologna;Bologna;Complesso Monumentale di Santa Maria della Vita;Monumento;55454;no;15;300;3;sì;0;11,34443;44,49342;037006
+Emilia-Romagna;Bologna;Bologna;Associazione Nazionale del Modello e della Figurina Storica (Museo del Soldatino 'M. Massaccesi');Museo;600;sì;20;96;1;no;0;11,36998;44,46965;037006
+Emilia-Romagna;Bologna;Bologna;Collezione di Chimica Giacomo Ciamician - Sistema Mueseale di Ateneo - Universita' di Bologna;Museo;90;sì;20;50;2;no;0;11,35397;44,49624;037006
+Emilia-Romagna;Bologna;Bologna;Cubo - Museo d'Impresa del Gruppo Unipol;Museo;18400;sì;10;282;4;sì;0;11,35754;44,51086;037006
+Emilia-Romagna;Bologna;Bologna;Museo Olinto Marella;Museo;886;sì;10;208;5;sì;0;11,36856;44,50765;037006
+Emilia-Romagna;Bologna;Bologna;Palazzo Pepoli: Museo della Storia di Bologna;Museo;24950;no;32;318;5;sì;0;11,34645;44,49236;037006
+Emilia-Romagna;Bologna;Bologna;Museo per la Memoria di Ustica;Museo;13004;sì;10;176;4;sì;0;11,35035;44,51333;037006
+Emilia-Romagna;Bologna;Bologna;Quadreria di Asp Citta' di Bologna;Museo;2574;sì;29;298;2;no;0;11,34428;44,49741;037006
+Emilia-Romagna;Bologna;Bologna;Museo di San Colombano - Collezione Tagliavini;Museo;6876;no;40;230;3;sì;0;11,34072;44,49679;037006
+Emilia-Romagna;Bologna;Bologna;San Michele in Bosco;Monumento;4000;sì;30;365;2;no;0;11,34206;44,48090;037006
+Emilia-Romagna;Bologna;Bologna;Museo Tolomeo - Istituto dei Ciechi Francesco Cavazza;Museo;3000;sì;10;100;8;sì;0;11,34816;44,48631;037006
+Emilia-Romagna;Bologna;Bologna;Collezione di Antropologia - Sistema Museale di Ateneo - Universita' di Bologna;Museo;5682;sì;9;185;2;no;0;11,35430;44,49615;037006
+Emilia-Romagna;Bologna;Bologna;Museo della Specola - Sistema Museale d'Ateneo - Universita' di Bologna;Museo;2336;no;27;309;0;no;0;11,35252;44,49688;037006
+Emilia-Romagna;Bologna;Ozzano dell'Emilia;Collezione di Anatomia degli Animali Domestici - Sistema Museale di Ateneo - Universita' di Bologna;Museo;86;sì;8;233;2;no;0;11,48554;44,43522;037046
+Emilia-Romagna;Bologna;Bologna;Collezione delle Cere Anatomiche 'Luigi Cattaneo' - Sistema Museale di Ateneo - Universita'di Bologna;Museo;7134;sì;27;185;2;no;0;11,35493;44,49904;037006
+Emilia-Romagna;Bologna;Bologna;Collezione di Geologia Museo Giovanni Capellini - Sistema Museale d'Ateneo - Universita' di Bologna;Museo;19817;no;10;309;2;no;0;11,35531;44,49778;037006
+Emilia-Romagna;Bologna;Bologna;Collezione di Anatomia Comparata - Sistema Museale di Ateneo - Universita' di Bologna;Museo;6392;sì;30;185;3;no;0;11,35430;44,49615;037006
+Emilia-Romagna;Bologna;Bologna;Collezione di Mineralogia 'Museo Luigi Bombicci' - Sistema Museale di Ateneo - Universita'di Bologna;Museo;2568;sì;13;185;2;no;0;11,35544;44,49822;037006
+Emilia-Romagna;Bologna;Bologna;Collezione di Zoologia - Sistema Museale di Ateneo - Universita' di Bologna;Museo;19162;sì;9;301;2;no;0;11,35430;44,49615;037006
+Emilia-Romagna;Bologna;Budrio;Museo Dell'Ocarina e degli Strumenti Musicali in Terracotta Franco Ferri;Museo;300;sì;10;20;0;no;0;11,53725;44,53765;037008
+Emilia-Romagna;Bologna;Budrio;Museo dei Burattini Collezione Zanella Pasqualini;Museo;1200;sì;10;60;5;sì;0;11,53654;44,53791;037008
+Emilia-Romagna;Bologna;Budrio;Pinacoteca Civica Domenico Inzaghi;Museo;200;sì;0;20;0;no;0;11,53684;44,53787;037008
+Emilia-Romagna;Bologna;Casalecchio di Reno;Casa Museo Nena;Museo;150;no;1;120;4;sì;0;11,26459;44,48370;037011
+Emilia-Romagna;Bologna;Castenaso;Muv - Museo della Civilta' Villanoviana;Museo;3038;no;1;231;4;sì;0;11,42791;44,49714;037021
+Emilia-Romagna;Bologna;Crevalcore;Museo dei Burattini 'L. Preti';Museo;180;sì;5;15;1;no;0;11,14930;44,72199;037024
+Emilia-Romagna;Bologna;Crevalcore;Museo Archeologico Ambientale - Sede di Crevalcore - Museo della Pace 'G. Mattioli';Museo;15;sì;50;3;0;no;0;11,14985;44,71562;037024
+Emilia-Romagna;Bologna;Dozza;Museo della Rocca di Dozza;Museo;51336;no;30;364;3;sì;0;11,62775;44,35896;037025
+Emilia-Romagna;Bologna;Grizzana Morandi;Centro di Documentazione Giorgio Morandi;Museo;774;no;10;115;3;sì;0;11,15203;44,25728;037031
+Emilia-Romagna;Bologna;Grizzana Morandi;Rocchetta Mattei;Monumento;61004;no;5;208;7;sì;0;11,05970;44,22376;037031
+Emilia-Romagna;Bologna;Imola;Museo di San Domenico;Museo;4785;no;10;172;4;sì;0;11,71238;44,35536;037032
+Emilia-Romagna;Bologna;Imola;Palazzo Tozzoni;Museo;5630;no;10;189;1;sì;0;11,71196;44,35259;037032
+Emilia-Romagna;Bologna;Imola;Rocca Sforzesca - Collezioni d'Armi e di Ceramiche;Monumento;13411;no;10;196;1;sì;0;11,70639;44,35397;037032
+Emilia-Romagna;Bologna;Imola;Museo e Pinacoteca Diocesani e delle Carrozze - Giardino Storico;Museo;1500;sì;;217;0;;0;11,71058;44,35362;037032
+Emilia-Romagna;Bologna;Lizzano in Belvedere;Museo Etnografico 'G. Carpani';Museo;400;sì;3;45;3;no;0;10,83196;44,16755;037033
+Emilia-Romagna;Bologna;Medicina;Museo Civico e Pinacoteca;Museo;711;sì;7;23;2;no;0;11,63902;44,47652;037037
+Emilia-Romagna;Bologna;Monghidoro;Museo della Civilta' Contadina Dell'Appennino;Museo;250;sì;10;70;2;no;0;11,31487;44,20319;037040
+Emilia-Romagna;Bologna;Monterenzio;Museo Civico Archeologico 'Luigi Fantini';Museo;2000;no;10;100;10;sì;0;11,40403;44,32747;037041
+Emilia-Romagna;Bologna;Ozzano dell'Emilia;Museo Zoologico Istituto Superiore Protezione e Ricerca Ambientale (Ispra);Museo;150;sì;;150;2;no;0;11,49297;44,47657;037046
+Emilia-Romagna;Bologna;Ozzano dell'Emilia;Collezione di Anatomia Patologica e Teratologia Veterinaria Alessandrini-Ercolani - Sistema Museale di Ateneo - Universita' di Bologna;Museo;100;sì;20;233;2;no;0;11,48554;44,43522;037046
+Emilia-Romagna;Bologna;Ozzano dell'Emilia;Museo della Citta' Romana di Claterna;Museo;113;sì;0;12;2;no;0;11,47550;44,44199;037046
+Emilia-Romagna;Bologna;Pianoro;Museo di Arti e Mestieri 'Pietro Lazzarini';Museo;4101;sì;5;131;5;sì;0;11,35023;44,39239;037047
+Emilia-Romagna;Bologna;Pieve di Cento;Museo delle Storie di Pieve;Museo;472;sì;1;25;2;no;0;11,30546;44,71157;037048
+Emilia-Romagna;Bologna;Pieve di Cento;Museo della Canapa;Museo;11;sì;0;1;0;no;0;11,31059;44,71253;037048
+Emilia-Romagna;Bologna;Pieve di Cento;Pinacoteca Civica 'le Scuole' di Pieve di Cento;Museo;4170;sì;1;115;5;sì;0;11,30678;44,71387;037048
+Emilia-Romagna;Bologna;Pieve di Cento;Museo della Musica;Museo;637;sì;1;55;2;no;0;11,30709;44,71365;037048
+Emilia-Romagna;Bologna;Alto Reno Terme;Museo Etnografico 'Laborantes';Museo;900;sì;10;120;0;no;0;10,92789;44,15231;037062
+Emilia-Romagna;Bologna;Alto Reno Terme;Castello Manservisi;Monumento;900;sì;10;120;1;no;0;10,92789;44,15231;037062
+Emilia-Romagna;Bologna;San Giovanni in Persiceto;Museo Archeologico Ambientale - Sede di San Giovanni in Persiceto;Museo;900;no;5;90;3;sì;0;11,18906;44,64033;037053
+Emilia-Romagna;Bologna;San Giovanni in Persiceto;Museo d'Arte Sacra;Museo;500;sì;2;35;4;sì;0;11,18778;44,63845;037053
+Emilia-Romagna;Bologna;San Lazzaro di Savena;Museo della Preistoria 'Luigi Donini';Museo;16003;no;15;7;4;sì;0;11,40033;44,46985;037054
+Emilia-Romagna;Bologna;San Pietro in Casale;Museo Casa Frabboni;Museo;1600;sì;2;110;3;sì;0;11,40358;44,70156;037055
+Emilia-Romagna;Bologna;Sant'Agata Bolognese;Museo Automobili Lamborghini;Museo;85928;no;62;347;2;no;0;11,12584;44,65909;037056
+Emilia-Romagna;Bologna;Sasso Marconi;Museo Marconi;Museo;3588;no;5;200;1;sì;0;11,26759;44,43143;037057
+Emilia-Romagna;Forli'-Cesena;Bagno di Romagna;Idro - Ecomuseo delle Acque di Ridracoli;Museo;44138;no;14;155;5;sì;0;11,88175;43,87205;040001
+Emilia-Romagna;Forli'-Cesena;Bagno di Romagna;Museo della Madonna del Carmine in Bagno di Romagna;Museo;300;sì;20;24;0;no;0;11,96062;43,83640;040001
+Emilia-Romagna;Forli'-Cesena;Bertinoro;Fondazione Museo Interreligioso di Bertinoro;Museo;1500;no;10;160;4;sì;0;12,13308;44,14744;040003
+Emilia-Romagna;Forli'-Cesena;Borghi;Ente Morale Museo e Biblioteca Renzi;Museo;1419;sì;;50;2;sì;0;12,35053;43,99984;040004
+Emilia-Romagna;Forli'-Cesena;Castrocaro Terme e Terra del Sole;Museo Dell'Uomo e Dell'Ambiente;Museo;1120;no;10;170;5;no;0;11,95885;44,18559;040005
+Emilia-Romagna;Forli'-Cesena;Castrocaro Terme e Terra del Sole;Museo Storico-Archeologico del Castello e della Citta';Museo;1200;no;10;80;1;no;0;11,94416;44,17114;040005
+Emilia-Romagna;Forli'-Cesena;Cesena;Museo Diocesano;Museo;800;sì;20;90;2;no;0;12,24550;44,13720;040007
+Emilia-Romagna;Forli'-Cesena;Cesena;Museo Dell'Ecologia di Cesena;Museo;1600;no;2;275;0;sì;0;12,24183;44,13698;040007
+Emilia-Romagna;Forli'-Cesena;Cesena;Pinacoteca Comunale di Cesena;Museo;444;sì;2;21;1;no;0;12,24796;44,13745;040007
+Emilia-Romagna;Forli'-Cesena;Cesena;Museo di Storia Dell'Agricoltura;Monumento;8264;no;3;265;1;no;0;12,24014;44,13598;040007
+Emilia-Romagna;Forli'-Cesena;Cesena;Musicalia - Museo di Musica Meccanica;Museo;5547;no;10;310;4;sì;0;12,18060;44,12458;040007
+Emilia-Romagna;Forli'-Cesena;Cesena;Biblioteca Malatestiana;Monumento;14682;no;9;323;3;sì;0;12,24375;44,13890;040007
+Emilia-Romagna;Forli'-Cesena;Cesena;Casa Museo Renato Serra;Museo;678;sì;2;23;0;no;0;12,24738;44,13911;040007
+Emilia-Romagna;Forli'-Cesena;Cesenatico;Casa Museo 'Marino Moretti';Museo;50000;sì;30;185;2;sì;0;12,39503;44,19932;040008
+Emilia-Romagna;Forli'-Cesena;Cesenatico;Museo della Marineria;Museo;18700;no;10;250;4;sì;0;12,39408;44,19873;040008
+Emilia-Romagna;Forli'-Cesena;Cesenatico;Antiquarium Comunale;Museo;18700;no;10;250;4;sì;0;12,39413;44,19873;040008
+Emilia-Romagna;Forli'-Cesena;Cesenatico;Spazio Pantani - Museo Marco Pantani;Museo;6913;no;30;280;3;no;0;12,39159;44,20038;040008
+Emilia-Romagna;Forli'-Cesena;Forli';Museo del Risorgimento 'Aurelio Saffi';Museo;114;sì;0;14;0;no;0;12,03530;44,22425;040012
+Emilia-Romagna;Forli'-Cesena;Forli';Museo Ornitologico 'F. Foschi';Museo;100;sì;10;30;0;no;0;12,04164;44,22444;040012
+Emilia-Romagna;Forli'-Cesena;Forli';Museo Romagnolo del Teatro;Museo;2;sì;0;1;0;no;0;12,03540;44,22424;040012
+Emilia-Romagna;Forli'-Cesena;Forli';Museo Storico 'Dante Foschi';Museo;200;sì;3;20;0;no;0;12,03755;44,22492;040012
+Emilia-Romagna;Forli'-Cesena;Forli';Pinacoteca Civica 'Melozzo degli Ambrogi';Museo;319;sì;0;8;0;no;0;12,04444;44,22038;040012
+Emilia-Romagna;Forli'-Cesena;Forli';Musei di San Domenico;Museo;52537;no;1;275;2;sì;0;12,03643;44,22196;040012
+Emilia-Romagna;Forli'-Cesena;Forli';Palazzo Romagnoli - Collezioni del Novecento;Museo;6185;no;2;295;2;sì;0;12,03543;44,22341;040012
+Emilia-Romagna;Forli'-Cesena;Galeata;Museo Civico 'Mons. Domenico Mambrini';Museo;2000;no;5;90;4;sì;0;11,90575;43,98518;040014
+Emilia-Romagna;Forli'-Cesena;Longiano;Fondazione 'Tito Balestra' Onlus;Museo;4325;no;50;314;5;no;0;12,32486;44,07255;040018
+Emilia-Romagna;Forli'-Cesena;Longiano;Fondazione Neri - Museo Italiano della Ghisa;Museo;3250;sì;15;230;2;no;0;12,35245;44,09704;040018
+Emilia-Romagna;Forli'-Cesena;Longiano;Museo del Territorio;Museo;2800;sì;5;116;0;no;0;12,32439;44,07204;040018
+Emilia-Romagna;Forli'-Cesena;Longiano;Museo di Arte Sacra di Longiano;Museo;7300;sì;5;116;0;no;0;12,32526;44,07298;040018
+Emilia-Romagna;Forli'-Cesena;Meldola;Museo di Ecologia;Museo;300;sì;;20;5;sì;0;12,05989;44,12795;040019
+Emilia-Romagna;Forli'-Cesena;Mercato Saraceno;Museo della Madonna della Vita in Mercato Saraceno;Museo;300;sì;20;24;0;no;0;12,19693;43,95707;040020
+Emilia-Romagna;Forli'-Cesena;Modigliana;Pinacoteca Comunale Silvestro Lega;Museo;1500;no;10;45;2;no;0;11,79522;44,15536;040022
+Emilia-Romagna;Forli'-Cesena;Modigliana;Museo Civico Don Giovanni Verita';Museo;1500;no;10;45;0;no;0;11,79257;44,15662;040022
+Emilia-Romagna;Forli'-Cesena;Premilcuore;Museo della Fauna e dei Sensi e Centro Visita del Parco;Museo;3000;sì;10;200;4;sì;0;11,78086;43,97917;040033
+Emilia-Romagna;Forli'-Cesena;Roncofreddo;Museo d'Arte Sacra;Museo;50;sì;0;10;0;no;0;12,31606;44,04195;040037
+Emilia-Romagna;Forli'-Cesena;San Mauro Pascoli;Museo Casa Pascoli;Museo;6000;no;1;310;4;sì;0;12,41546;44,10517;040041
+Emilia-Romagna;Forli'-Cesena;Santa Sofia;Galleria d'Arte Contemporanea 'V. Stoppioni';Museo;2000;no;5;60;4;sì;0;11,90958;43,94575;040043
+Emilia-Romagna;Forli'-Cesena;Sarsina;Museo di Arte Sacra;Museo;1500;sì;10;24;0;no;0;12,08051;43,96880;040044
+Emilia-Romagna;Forli'-Cesena;Savignano sul Rubicone;Museo Archeologico del Compito 'Don Giorgio Franchini';Museo;900;sì;5;160;4;sì;0;12,37138;44,09156;040045
+Emilia-Romagna;Forli'-Cesena;Sogliano al Rubicone;Museo Leonardo da Vinci e la Romagna;Museo;388;sì;2;50;0;no;0;12,30011;44,00423;040046
+Emilia-Romagna;Forli'-Cesena;Sogliano al Rubicone;Museo Agostino Venanzio Reali;Museo;350;sì;2;115;3;no;0;12,27556;43,95177;040046
+Emilia-Romagna;Forli'-Cesena;Sogliano al Rubicone;Museo della Linea Christa;Museo;961;sì;2;50;0;no;0;12,30012;44,00422;040046
+Emilia-Romagna;Forli'-Cesena;Verghereto;Museo - Casa Dell'Eccidio di Tavolicci;Museo;800;sì;10;100;2;sì;0;12,13580;43,83950;040050
+Emilia-Romagna;Ferrara;Argenta;Ecomuseo - Museo delle Valli;Museo;4823;no;3;314;5;sì;0;11,79912;44,58260;038001
+Emilia-Romagna;Ferrara;Argenta;Ecomuseo - Museo Civico;Museo;492;sì;1;62;2;sì;0;11,83055;44,61756;038001
+Emilia-Romagna;Ferrara;Argenta;Ecomuseo - Museo della Bonifica;Monumento;1790;no;0;45;2;sì;0;11,81501;44,61971;038001
+Emilia-Romagna;Ferrara;Bondeno;Museo Civico Archeologico G. Ferraresi;Museo;1693;sì;30;118;4;sì;0;11,42238;44,94826;038003
+Emilia-Romagna;Ferrara;Comacchio;Museo Delta Antico;Museo;17343;no;17;345;3;sì;0;12,18158;44,69326;038006
+Emilia-Romagna;Ferrara;Comacchio;Casa Museo Remo Brindisi;Museo;2614;no;25;139;3;no;0;12,24899;44,65271;038006
+Emilia-Romagna;Ferrara;Comacchio;Manifattura dei Marinati;Monumento;20000;no;20;312;3;no;0;12,17521;44,69887;038006
+Emilia-Romagna;Ferrara;Comacchio;Galleria d'Arte di Palazzo Bellini;Museo;10000;sì;20;331;2;no;0;12,18197;44,69308;038006
+Emilia-Romagna;Ferrara;Copparo;Museo delle Tradizioni e della Cultura Materiale del Copparese 'la Tratta';Museo;400;sì;1;40;3;sì;0;11,83283;44,90022;038007
+Emilia-Romagna;Ferrara;Ferrara;Musei di Arte Antica - Casa di Ludovico Ariosto;Museo;10769;sì;30;320;1;no;0;11,61690;44,84460;038008
+Emilia-Romagna;Ferrara;Ferrara;Museo Castello Estense;Monumento;140000;no;35;320;5;no;0;11,61965;44,83811;038008
+Emilia-Romagna;Ferrara;Ferrara;Mondo Agricolo Ferrarese (Maf);Museo;6200;sì;5;261;4;sì;0;11,58721;44,71887;038008
+Emilia-Romagna;Ferrara;Ferrara;Museo Anatomico 'G.tumiati';Museo;910;sì;20;20;2;no;0;11,63207;44,83694;038008
+Emilia-Romagna;Ferrara;Ferrara;Musei Civici di Arte Antica - Palazzo Schifanoia;Museo;57816;no;40;320;2;no;0;11,62896;44,83050;038008
+Emilia-Romagna;Ferrara;Ferrara;Museo Nazionale Dell' Ebraismo Italiano e della Shoah;Museo;30000;no;20;308;7;sì;0;11,61352;44,83536;038008
+Emilia-Romagna;Ferrara;Ferrara;Museo di Paleontologia e Preistoria 'Piero Leonardi';Museo;4183;sì;20;112;3;sì;0;11,62159;44,84210;038008
+Emilia-Romagna;Ferrara;Ferrara;Museo Civico di Storia Naturale;Museo;1476;sì;1;53;2;sì;0;11,62237;44,83811;038008
+Emilia-Romagna;Ferrara;Ferrara;Museo della Cattedrale;Museo;16998;no;35;320;2;sì;0;11,62000;44,83485;038008
+Emilia-Romagna;Ferrara;Ferrara;Musei Civici di Arte Antica - Palazzina di Marfisa d'Este;Museo;10113;no;30;214;1;no;0;11,62972;44,83320;038008
+Emilia-Romagna;Ferrara;Ferrara;Tempio di San Cristoforo alla Certosa;Monumento;21561;sì;35;365;2;no;0;11,62685;44,84550;038008
+Emilia-Romagna;Ferrara;Ferrara;Monastero di Sant'Antonio Abate;Monumento;10000;sì;20;200;1;no;0;11,62417;44,82696;038008
+Emilia-Romagna;Ferrara;Fiscaglia;Museo Parrocchiale di Massafiscaglia;Monumento;250;sì;10;10;1;no;0;12,01518;44,80934;038027
+Emilia-Romagna;Ferrara;Mesola;Museo del Bosco e del Cervo della Mesola;Museo;6790;no;10;300;2;no;0;12,23024;44,92326;038014
+Emilia-Romagna;Ferrara;Ostellato;Museo Civico del Territorio;Museo;40;sì;0;5;4;no;0;11,94258;44,74274;038017
+Emilia-Romagna;Ferrara;Portomaggiore;Delizia Estense del Verginese;Monumento;5000;no;5;200;3;sì;0;11,81564;44,74149;038019
+Emilia-Romagna;Ferrara;Voghiera;Museo Civico di Belriguardo;Museo;3000;no;4;192;4;sì;0;11,75718;44,75345;038023
+Emilia-Romagna;Ferrara;Voghiera;Museo del Modellismo Storico;Museo;200;sì;5;100;1;no;0;11,75068;44,76653;038023
+Emilia-Romagna;Modena;Bastiglia;Il Muc Museo della Civilta' Contadina Bastiglia;Museo;100;sì;;5;3;no;0;10,99961;44,72660;036001
+Emilia-Romagna;Modena;Campogalliano;Museo della Bilancia;Museo;3865;no;3;198;5;sì;0;10,84033;44,69111;036003
+Emilia-Romagna;Modena;Carpi;Musei di Palazzo dei Pio;Museo;19724;no;25;312;4;sì;0;10,88593;44,78318;036005
+Emilia-Romagna;Modena;Carpi;Museo Diocesano di Arte Sacra 'Cardinale Rodolfo Pio di Savoia';Monumento;1400;sì;20;80;1;no;0;10,88316;44,78533;036005
+Emilia-Romagna;Modena;Carpi;Campo di Concentramento e Transito di Fossoli;Area archeologica;13000;no;1;330;3;sì;0;10,90197;44,82824;036005
+Emilia-Romagna;Modena;Carpi;Ex Sinagoga - Fondazione Fossoli;Monumento;3500;no;1;330;1;sì;0;10,88422;44,78225;036005
+Emilia-Romagna;Modena;Castelfranco Emilia;Museo Civico Archeologico A.c. Simonini;Museo;1325;sì;20;150;2;no;0;11,05359;44,59481;036006
+Emilia-Romagna;Modena;Castelnuovo Rangone;Parco Archeologico e Museo All'Aperto della Terramara di Montale;Area archeologica;10774;no;1;127;3;sì;0;10,90964;44,57735;036007
+Emilia-Romagna;Modena;Fiorano Modenese;Museo della Ceramica;Museo;8445;sì;12;155;3;sì;0;10,84670;44,52175;036013
+Emilia-Romagna;Modena;Fiorano Modenese;Ecomuseo Ca' Rossa;Area archeologica;3000;no;10;72;4;sì;0;10,82672;44,51430;036013
+Emilia-Romagna;Modena;Fiumalbo;Museo di Arte Sacra;Museo;1200;sì;100;60;1;no;0;10,64751;44,17980;036014
+Emilia-Romagna;Modena;Formigine;Museo e Centro di Documentazione del Castello;Museo;5497;no;1;149;3;sì;0;10,84653;44,57514;036015
+Emilia-Romagna;Modena;Maranello;Museo Ferrari Maranello;Museo;398000;no;40;363;2;sì;0;10,86145;44,52982;036019
+Emilia-Romagna;Modena;Marano sul Panaro;Museo Civico di Ecologia e Storia Naturale;Museo;680;sì;2;60;4;sì;0;10,96670;44,45591;036020
+Emilia-Romagna;Modena;Mirandola;Mobimed - Mostra Permanente del Biomedicale Mirandolese;Museo;250;sì;;88;2;no;0;11,06417;44,88579;036022
+Emilia-Romagna;Modena;Modena;Gemma - Museo Mineralogico e Geologico Estense;Museo;3401;sì;2;300;4;sì;0;10,92412;44,64677;036023
+Emilia-Romagna;Modena;Modena;Museo d'Auto e Moto d'Epoca 'Umberto Panini';Museo;10600;sì;60;229;0;no;0;10,83105;44,62081;036023
+Emilia-Romagna;Modena;Modena;Museo Dell'Auto Storica Stanguellini;Museo;1100;no;50;250;3;no;0;10,95061;44,63587;036023
+Emilia-Romagna;Modena;Modena;Museo della Figurina;Museo;13342;no;5;246;4;sì;0;10,93075;44,64731;036023
+Emilia-Romagna;Modena;Modena;Sale Museali Accademia Militare;Museo;4700;no;10;80;1;sì;0;10,92893;44,64830;036023
+Emilia-Romagna;Modena;Modena;Raccolta d'Arte della Provincia di Modena;Museo;3;sì;0;250;2;no;0;10,92931;44,64261;036023
+Emilia-Romagna;Modena;Modena;Museo Civico di Modena;Museo;25807;no;6;183;2;sì;0;10,92071;44,64817;036023
+Emilia-Romagna;Modena;Modena;Museo dei Presepi;Museo;1000;sì;;;0;;0;10,92331;44,69425;036023
+Emilia-Romagna;Modena;Modena;La Galleria Bper Banca;Museo;15000;sì;20;102;2;sì;0;10,92677;44,64576;036023
+Emilia-Romagna;Modena;Modena;Collezione Macchine Matematiche - Sistema dei Musei e Orto Botanico Museomore;Museo;250;no;7;13;3;sì;0;10,92536;44,64340;036023
+Emilia-Romagna;Modena;Modena;Museo della Societa' Dell'Ottavo Reparto 1919;Museo;130;sì;0;20;2;sì;0;10,92475;44,64721;036023
+Emilia-Romagna;Modena;Modena;Museo Enzo Ferrari;Museo;216000;no;40;363;1;sì;0;10,93683;44,65197;036023
+Emilia-Romagna;Modena;Modena;Casa Museo Luciano Pavarotti;Museo;20000;no;40;362;4;no;0;10,90968;44,59790;036023
+Emilia-Romagna;Modena;Montecreto;La Casa dei Leoni di Pietra - Museo della Comunita' di Montecreto;Museo;350;sì;10;120;4;sì;0;10,72078;44,24894;036024
+Emilia-Romagna;Modena;Montefiorino;Museo della Repubblica Partigiana di Montefiorino e della Resistenza Italiana;Museo;1652;no;7;130;3;no;0;10,62537;44,35949;036025
+Emilia-Romagna;Modena;Montese;Raccolta Augusto Righi;Museo;400;sì;5;300;3;no;0;10,94039;44,26745;036026
+Emilia-Romagna;Modena;Montese;Museo Storico;Museo;1277;sì;10;70;2;no;0;10,93841;44,26804;036026
+Emilia-Romagna;Modena;Montese;Raccolta di Cose Montesine;Museo;4100;sì;20;92;3;sì;0;10,95255;44,24566;036026
+Emilia-Romagna;Modena;Nonantola;Museo di Nonantola;Museo;5778;sì;3;215;3;sì;0;11,04414;44,67684;036027
+Emilia-Romagna;Modena;Nonantola;Museo Benedettino e Diocesano d'Arte Sacra;Museo;15000;no;5;350;2;sì;0;11,04349;44,67783;036027
+Emilia-Romagna;Modena;Pavullo nel Frignano;Cem Centro Museale Montecuccolo;Monumento;8466;no;15;165;3;sì;0;10,81497;44,31271;036030
+Emilia-Romagna;Modena;Pavullo nel Frignano;Casa Museo Covili;Museo;1200;no;10;365;1;sì;0;10,83872;44,34403;036030
+Emilia-Romagna;Modena;Pievepelago;Mostra Sulle Orme di Obizzo da Montegarullo;Museo;4500;no;20;80;2;no;0;10,59230;44,20419;036031
+Emilia-Romagna;Modena;Pievepelago;Museo Civico delle Mummie;Museo;650;no;20;105;2;no;0;10,59229;44,20421;036031
+Emilia-Romagna;Modena;Ravarino;Mostra Storico Didattica Permanente;Museo;20;sì;0;100;3;no;0;11,09936;44,72407;036034
+Emilia-Romagna;Modena;Sassuolo;Galleria Marca Corona;Museo;465;sì;11;265;4;sì;0;10,78793;44,56713;036040
+Emilia-Romagna;Modena;Carpi;Museo Monumento al Deportato Politico e Razziale;Museo;12000;no;1;330;3;sì;0;10,88593;44,78318;036005
+Emilia-Romagna;Modena;Sassuolo;Museo Bertozzi e Casoni;Museo;2263;sì;20;44;4;no;0;10,77976;44,54133;036040
+Emilia-Romagna;Modena;Sestola;Musei della Rocca di Sestola;Museo;6289;no;2;130;1;sì;0;10,77330;44,23174;036043
+Emilia-Romagna;Modena;Spilamberto;Museo Dell'Aceto Balsamico Tradizionale di Modena;Museo;6031;no;34;314;5;no;0;11,02257;44,53337;036045
+Emilia-Romagna;Modena;Spilamberto;Museo Antiquarium di Spilamberto;Museo;2323;sì;3;72;3;no;0;11,02384;44,53334;036045
+Emilia-Romagna;Modena;Vignola;Museo Civico Augusta Redorici Roffi;Museo;3850;sì;10;90;0;sì;0;11,00798;44,47709;036046
+Emilia-Romagna;Modena;Vignola;Museo del Cinema Antonio Marmi;Museo;700;sì;10;15;3;sì;0;11,00790;44,47950;036046
+Emilia-Romagna;Modena;Zocca;Museo del Castagno;Museo;3470;no;10;70;5;sì;0;11,01788;44,34147;036047
+Emilia-Romagna;Piacenza;Alseno;Museo Dell'Abbazia di Chiaravalle della Colomba;Monumento;700;sì;;365;2;no;0;9,97364;44,92604;033002
+Emilia-Romagna;Piacenza;Bettola;Museo Colombiano;Museo;150;sì;30;40;0;no;0;9,57260;44,79083;033004
+Emilia-Romagna;Piacenza;Bobbio;Museo Etnografico della Val Trebbia;Museo;350;sì;;120;0;no;0;9,45525;44,80970;033005
+Emilia-Romagna;Piacenza;Bobbio;Museo della Citta';Monumento;1300;no;15;140;2;no;0;9,38585;44,76764;033005
+Emilia-Romagna;Piacenza;Bobbio;Museo Dell'Abbazia di San Colombano;Area archeologica;3000;no;2;180;2;sì;0;9,38572;44,76787;033005
+Emilia-Romagna;Piacenza;Bobbio;Mcm Museo Collezione Mazzolini;Museo;3000;no;2;180;3;sì;0;9,38601;44,76807;033005
+Emilia-Romagna;Piacenza;Alta Val Tidone;Museo Etnografico 'Aldo Greco Bergamaschi';Museo;112;sì;2;70;2;no;0;9,31027;44,90966;033049
+Emilia-Romagna;Piacenza;Castell'Arquato;Museo della Rocca Viscontea di Castell'Arquato;Monumento;28683;no;10;264;0;sì;0;9,86775;44,85052;033012
+Emilia-Romagna;Piacenza;Castell'Arquato;Museo Geologico G.cortesi Castell'Arquato;Museo;3678;no;30;300;4;no;0;9,86778;44,85153;033012
+Emilia-Romagna;Piacenza;Castell'Arquato;Museo Illica;Museo;150;no;0;15;0;no;0;9,86754;44,85183;033012
+Emilia-Romagna;Piacenza;Castell'Arquato;Museo della Collegiata;Museo;3000;no;20;300;0;no;0;9,86697;44,85107;033012
+Emilia-Romagna;Piacenza;Castel San Giovanni;Villa Braghieri;Monumento;150;sì;;290;0;no;0;9,44361;45,05765;033013
+Emilia-Romagna;Piacenza;Castel San Giovanni;Museo Etnografico della Val Tidone;Monumento;;;;;0;;0;9,44364;45,05764;033013
+Emilia-Romagna;Piacenza;Gazzola;Museo di Rivalta (Castello di Rivalta);Monumento;13000;no;10;300;1;no;0;9,59123;44,95085;033022
+Emilia-Romagna;Piacenza;Monticelli d'Ongina;Acquario e Museo Etnografico del Po;Museo;5000;no;;130;3;no;0;9,93104;45,09114;033027
+Emilia-Romagna;Piacenza;Piacenza;Museo della Resistenza Piacentina;Museo;1500;sì;50;50;0;sì;0;9,74902;44,72936;033032
+Emilia-Romagna;Piacenza;Ottone;Museo Diocesano di Arte Sacra;Museo;1000;sì;10;30;6;no;0;9,37838;44,60715;033030
+Emilia-Romagna;Piacenza;Piacenza;Ente Museo Palazzo Costa;Museo;1250;sì;5;45;0;no;0;9,69935;45,05117;033032
+Emilia-Romagna;Piacenza;Piacenza;Museo Fondazione Istituto Gazzola;Museo;500;sì;0;30;0;sì;0;9,68824;45,05514;033032
+Emilia-Romagna;Piacenza;Piacenza;Galleria Alberoni;Museo;4331;no;2;120;3;no;0;9,72475;45,03629;033032
+Emilia-Romagna;Piacenza;Piacenza;Galleria d'Arte Moderna Ricci Oddi;Museo;9000;no;30;300;4;sì;0;9,69218;45,04864;033032
+Emilia-Romagna;Piacenza;Piacenza;Musei Civici di Palazzo Farnese;Museo;29891;no;25;324;5;sì;0;9,69594;45,05553;033032
+Emilia-Romagna;Piacenza;Piacenza;Museo Civico di Storia Naturale;Museo;4599;no;1;361;5;sì;0;9,70323;45,04730;033032
+Emilia-Romagna;Piacenza;Piacenza;Museo Capitolare di Sant'Antonino;Monumento;300;sì;10;30;0;no;0;9,69499;45,04908;033032
+Emilia-Romagna;Piacenza;Piacenza;Piccolo Museo della Poesia Chiesa di San Cristoforo;Museo;1000;no;10;100;1;sì;0;9,69722;45,05320;033032
+Emilia-Romagna;Piacenza;Piacenza;Museo della Civilta' Contadina di Piacenza;Museo;240;sì;;50;1;no;0;9,65218;45,02433;033032
+Emilia-Romagna;Piacenza;Piacenza;Museo della Stampa Marcello Prati;Museo;60;sì;10;2;0;no;0;9,70257;45,05217;033032
+Emilia-Romagna;Piacenza;Piacenza;Museo Ornitologico Foi;Museo;0;sì;;60;4;no;0;9,75120;45,04097;033032
+Emilia-Romagna;Piacenza;Piacenza;Kronos Museo della Cattedrale;Museo;7253;no;20;300;1;sì;0;9,69841;45,04981;033032
+Emilia-Romagna;Piacenza;Pianello Val Tidone;Museo Archeologico della Valtidone;Museo;380;no;1;25;2;sì;0;9,40554;44,94821;033033
+Emilia-Romagna;Piacenza;Travo;Museo Civico di Travo;Museo;413;no;5;100;0;sì;0;9,54379;44,86023;033043
+Emilia-Romagna;Piacenza;Travo;Parco Archeologico di Travo;Area archeologica;2759;no;5;100;3;sì;0;9,54776;44,86348;033043
+Emilia-Romagna;Piacenza;Vernasca;Museo gli Orsanti;Museo;50;no;10;20;2;no;0;9,89998;44,81666;033044
+Emilia-Romagna;Parma;Bardi;Complesso Museale Castello di Bardi;Monumento;28635;no;30;300;2;sì;0;9,73132;44,62941;034002
+Emilia-Romagna;Parma;Bedonia;Musei del Seminario Vescovile;Museo;10000;sì;10;365;4;sì;0;9,63246;44,50759;034003
+Emilia-Romagna;Parma;Berceto;Museo Martino Jasoni;Museo;255;sì;25;60;5;no;0;9,93000;44,50075;034004
+Emilia-Romagna;Parma;Borgo Val di Taro;Museo del Fungo Porcino di Borgotaro;Museo;500;sì;5;30;3;sì;0;9,76896;44,48938;034006
+Emilia-Romagna;Parma;Busseto;Casa Natale di Giuseppe Verdi;Museo;9484;no;65;300;3;no;0;10,07236;44,95204;034007
+Emilia-Romagna;Parma;Busseto;Museo Verdiano 'Casa Barezzi';Museo;5279;no;15;180;0;no;0;10,04251;44,98075;034007
+Emilia-Romagna;Parma;Busseto;Museo Renata Tebaldi;Museo;8000;no;60;300;3;sì;0;10,03647;44,97706;034007
+Emilia-Romagna;Parma;Collecchio;Fondazione Museo Ettore Guatelli;Museo;1717;no;2;55;2;sì;0;10,13593;44,70373;034009
+Emilia-Romagna;Parma;Collecchio;Museo della Pasta;Museo;3076;no;10;90;5;sì;0;10,17429;44,74056;034009
+Emilia-Romagna;Parma;Collecchio;Museo del Pomodoro;Museo;2333;no;10;90;3;sì;0;10,17429;44,74056;034009
+Emilia-Romagna;Parma;Colorno;Reggia di Colorno;Monumento;22000;no;20;317;2;sì;0;10,37654;44,93016;034010
+Emilia-Romagna;Parma;Colorno;Mupac - Museo dei Paesaggi di Terra e di Fiume;Museo;5000;no;10;70;2;sì;0;10,37508;44,92754;034010
+Emilia-Romagna;Parma;Compiano;Musei del Castello di Compiano;Monumento;2500;no;15;140;3;sì;0;9,66239;44,49638;034011
+Emilia-Romagna;Parma;Felino;Museo del Salame di Felino;Museo;2554;no;10;90;2;sì;0;10,23690;44,68390;034013
+Emilia-Romagna;Parma;Fidenza;Museo dei Fossili;Museo;200;sì;0;20;2;no;0;10,06607;44,86484;034014
+Emilia-Romagna;Parma;Fidenza;Museo del Duomo e Diocesano di Fidenza;Museo;1000;no;25;156;3;sì;0;10,05838;44,86664;034014
+Emilia-Romagna;Parma;Fidenza;Museo Civico del Risorgimento 'L. Musini';Museo;400;sì;5;304;3;no;0;10,06607;44,86484;034014
+Emilia-Romagna;Parma;Fontanellato;Museo Rocca Sanvitale;Monumento;37217;no;10;363;3;sì;0;10,17285;44,88262;034015
+Emilia-Romagna;Parma;Fontanellato;Labirinto della Masone - Collezione d'Arte Franco Maria Ricci;Museo;92000;no;18;335;2;sì;0;10,14657;44,85391;034015
+Emilia-Romagna;Parma;Fontevivo;Museo delle Fisarmoniche;Monumento;80;sì;5;52;2;no;0;10,17597;44,85766;034016
+Emilia-Romagna;Parma;Langhirano;Museo del Prosciutto di Parma;Museo;4511;no;15;90;3;sì;0;10,26844;44,61195;034018
+Emilia-Romagna;Parma;Langhirano;Museo del Risorgimento Faustino Tanara;Museo;1000;sì;10;250;4;no;0;10,26850;44,61124;034018
+Emilia-Romagna;Parma;Medesano;Museo di Storia e Civilta' 'Marco Pometti';Museo;600;sì;10;20;5;sì;0;10,04063;44,75648;034020
+Emilia-Romagna;Parma;Neviano degli Arduini;Museo Storico della Resistenza;Museo;200;sì;20;45;2;no;0;10,28576;44,52678;034024
+Emilia-Romagna;Parma;Neviano degli Arduini;Casa Museo Colibri;Museo;150;sì;5;60;2;sì;0;10,29531;44,56819;034024
+Emilia-Romagna;Parma;Neviano degli Arduini;Museosella - Collezione Civica d'Arte Contemporanea;Museo;84;sì;1;40;1;no;0;10,31403;44,53465;034024
+Emilia-Romagna;Parma;Neviano degli Arduini;Museo Uomo-Ambiente;Museo;2500;sì;20;250;5;sì;0;10,37162;44,56934;034024
+Emilia-Romagna;Parma;Noceto;Museo Tipografico 'F. Libassi';Museo;100;no;1;150;2;sì;0;10,18315;44,80931;034025
+Emilia-Romagna;Parma;Noceto;Museo della Vasca Votiva di Noceto;Museo;2400;no;2;220;2;sì;0;10,18317;44,80934;034025
+Emilia-Romagna;Parma;Noceto;Castello della Musica - Museo del Disco e Museo della Liuteria;Museo;340;no;10;210;5;sì;0;10,17966;44,80826;034025
+Emilia-Romagna;Parma;Parma;Castello dei Burattini - Museo Giordano Ferrari;Museo;26676;sì;35;309;3;sì;0;10,32910;44,80494;034027
+Emilia-Romagna;Parma;Parma;Museo Macedonio Melloni;Museo;200;sì;2;200;3;no;0;10,31521;44,76718;034027
+Emilia-Romagna;Parma;Parma;Fondazione Museo 'Glauco Lombardi';Museo;13677;no;17;313;4;no;0;10,32801;44,80367;034027
+Emilia-Romagna;Parma;Parma;Museo Dell'Opera;Museo;5474;sì;10;245;2;sì;0;10,33298;44,80508;034027
+Emilia-Romagna;Parma;Parma;Museo Casa Natale 'A.toscanini';Museo;3804;sì;20;245;3;no;0;10,32247;44,80423;034027
+Emilia-Romagna;Parma;Parma;Museo di Mineralogia;Museo;200;sì;2;200;3;no;0;10,30432;44,76643;034027
+Emilia-Romagna;Parma;Parma;Museo Diocesano -Benedetto Antelami-;Museo;60199;no;40;365;5;no;0;10,32936;44,80349;034027
+Emilia-Romagna;Parma;Parma;Palazzo Bossi Bocchi di Fondazione Cariparma;Museo;14079;sì;20;200;4;no;0;10,32589;44,79848;034027
+Emilia-Romagna;Parma;Busseto;Palazzo del Monte di Pieta';Monumento;314;sì;1;277;2;no;0;10,04161;44,97966;034007
+Emilia-Romagna;Parma;Parma;Ape Parma Museo;Museo;13353;no;10;295;3;sì;0;10,32769;44,79947;034027
+Emilia-Romagna;Parma;Parma;Museo d'Arte Cinese ed Etnografico;Museo;6000;no;5;284;5;sì;0;10,32733;44,78816;034027
+Emilia-Romagna;Parma;Parma;Pinacoteca Stuard;Museo;9414;sì;35;309;3;sì;0;10,32977;44,80443;034027
+Emilia-Romagna;Parma;Parma;Museo e Biblioteca Storica Museale di Biomedicina 'Lorenzo Tenchini';Museo;592;sì;10;30;3;no;0;10,30961;44,80220;034027
+Emilia-Romagna;Parma;Parma;Fondazione Museo Bodoniano;Museo;2000;no;30;26;3;no;0;10,32593;44,80498;034027
+Emilia-Romagna;Parma;Parma;Museo di Storia Naturale;Museo;3427;sì;4;190;3;no;0;10,32741;44,79582;034027
+Emilia-Romagna;Parma;Parma;Museo di Paleontologia;Museo;200;sì;10;200;3;sì;0;10,30432;44,76643;034027
+Emilia-Romagna;Parma;Parma;Museo Amedeo Bocchi;Museo;13353;no;10;295;3;sì;0;10,32764;44,79945;034027
+Emilia-Romagna;Parma;Parma;Museo Renato Vernizzi;Museo;13353;no;10;295;3;sì;0;10,32764;44,79945;034027
+Emilia-Romagna;Parma;Parma;Camera di San Paolo e Cella di Santa Caterina - Museo Civico;Monumento;29650;no;15;259;3;sì;0;10,32881;44,80421;034027
+Emilia-Romagna;Parma;Parma;Museo della Casa del Suono;Museo;12073;sì;10;245;3;sì;0;10,33282;44,80450;034027
+Emilia-Romagna;Parma;Parma;Museo Costantiniano della Steccata;Monumento;300;no;10;130;2;no;0;10,32792;44,80249;034027
+Emilia-Romagna;Parma;Parma;Csac - Centro Studi e Archivio della Comunicazione;Museo;1837;no;20;84;2;no;0;10,34734;44,85628;034027
+Emilia-Romagna;Parma;Sala Baganza;Museo del Vino;Museo;2582;no;10;90;4;sì;0;10,22762;44,71268;034031
+Emilia-Romagna;Parma;Sala Baganza;Rocca Sanvitale - Mostra Permanente Jucci Ugolotti;Monumento;4200;no;20;317;3;sì;0;10,22762;44,71268;034031
+Emilia-Romagna;Parma;Salsomaggiore Terme;Museo Mare Antico e Biodiversita';Museo;5848;no;2;218;4;sì;0;9,99458;44,84195;034032
+Emilia-Romagna;Parma;Soragna;Museo Ebraico 'Fausto Levi';Museo;4000;no;10;60;2;sì;0;10,12295;44,92725;034036
+Emilia-Romagna;Parma;Soragna;Museo del Parmigiano Reggiano;Museo;3991;no;15;90;4;sì;0;10,11985;44,92734;034036
+Emilia-Romagna;Parma;Sorbolo Mezzani;Museo Etnografico Casa delle Contadinerie;Museo;500;no;20;50;5;sì;0;10,46663;44,90153;034051
+Emilia-Romagna;Parma;Traversetolo;Museo Renato Brozzi;Museo;320;no;5;305;3;sì;0;10,38202;44,63890;034042
+Emilia-Romagna;Parma;Traversetolo;Fondazione Magnani Rocca;Museo;30500;no;5;241;3;sì;0;10,34938;44,66733;034042
+Emilia-Romagna;Parma;Polesine Zibello;Museo della Civilta' Contadina 'G. Riccardi';Museo;400;sì;20;160;1;no;0;10,13010;45,01845;034050
+Emilia-Romagna;Parma;Polesine Zibello;Museo del Culatello;Museo;4035;no;30;90;2;sì;0;10,08593;45,02153;034050
+Emilia-Romagna;Ravenna;Alfonsine;Casa Museo Vincenzo Monti;Museo;1200;sì;10;300;2;sì;0;12,03285;44,51520;039001
+Emilia-Romagna;Ravenna;Alfonsine;Museo della Battaglia del Senio;Museo;6238;sì;20;330;5;sì;0;12,03886;44,50748;039001
+Emilia-Romagna;Ravenna;Bagnacavallo;Ecomuseo delle Erbe Palustri;Museo;9300;no;15;295;3;sì;0;12,04939;44,44948;039002
+Emilia-Romagna;Ravenna;Bagnacavallo;Museo Civico delle Cappuccine;Museo;12191;sì;10;291;3;no;0;11,97511;44,41868;039002
+Emilia-Romagna;Ravenna;Bagnara di Romagna;Museo Parrocchiale 'Mons. Alberto Mongardi';Museo;240;sì;10;100;1;no;0;11,82630;44,38836;039003
+Emilia-Romagna;Ravenna;Bagnara di Romagna;Museo del Castello;Monumento;4581;no;10;115;3;sì;0;11,82558;44,38841;039003
+Emilia-Romagna;Ravenna;Bagnara di Romagna;Museo Pietro Mascagni;Museo;240;sì;10;100;1;no;0;11,82630;44,38836;039003
+Emilia-Romagna;Ravenna;Brisighella;Museo Civico 'Giuseppe Ugonia';Museo;5000;no;40;120;3;no;0;11,77352;44,22349;039004
+Emilia-Romagna;Ravenna;Brisighella;Museo della Pieve del Tho';Monumento;300;sì;50;100;2;no;0;11,75301;44,21455;039004
+Emilia-Romagna;Ravenna;Brisighella;Ca' di Malanca - Centro di Documentazione della Resistenza;Museo;1200;sì;;35;0;no;0;11,64655;44,16027;039004
+Emilia-Romagna;Ravenna;Brisighella;Rocca Manfrediana di Brisighella - Museo l'Uomo e il Gesso;Monumento;25000;no;40;150;2;no;0;11,76396;44,22514;039004
+Emilia-Romagna;Ravenna;Casola Valsenio;Il Cardello Casa Museo;Monumento;780;no;2;52;1;sì;0;11,63519;44,23374;039005
+Emilia-Romagna;Ravenna;Castel Bolognese;Museo Civico;Museo;1000;sì;1;25;1;sì;0;11,79795;44,32047;039006
+Emilia-Romagna;Ravenna;Cervia;Musa Museo del Sale di Cervia;Museo;19976;no;15;202;2;no;0;12,34993;44,26292;039007
+Emilia-Romagna;Ravenna;Cervia;Mostra Permanente 'Maceo Casadei';Museo;500;sì;2;250;2;no;0;12,34926;44,26134;039007
+Emilia-Romagna;Ravenna;Cotignola;Museo Civico Luigi Varoli;Museo;2000;sì;5;288;1;sì;0;11,94153;44,38365;039009
+Emilia-Romagna;Ravenna;Faenza;Casa Museo Raffaele Bendandi;Museo;2980;sì;1;120;1;sì;0;11,88402;44,28844;039010
+Emilia-Romagna;Ravenna;Faenza;Museo Diocesano di Faenza-Modigliana;Museo;400;sì;;191;1;;0;11,88587;44,28564;039010
+Emilia-Romagna;Ravenna;Faenza;Museo Internazionale delle Ceramiche in Faenza;Museo;20763;no;28;300;7;sì;0;11,88111;44,28990;039010
+Emilia-Romagna;Ravenna;Faenza;Pinacoteca Comunale di Faenza;Museo;4653;no;20;300;4;sì;0;11,88004;44,28597;039010
+Emilia-Romagna;Ravenna;Faenza;Associazione Museo Carlo Zauli Ets-Aps;Museo;5894;no;45;350;2;sì;0;11,88696;44,28740;039010
+Emilia-Romagna;Ravenna;Faenza;Museo del Risorgimento e Dell'Eta' Contemporanea;Museo;4250;sì;35;88;0;no;0;11,88413;44,28646;039010
+Emilia-Romagna;Ravenna;Faenza;Museo Civico di Scienze Naturali;Museo;3000;sì;1;150;2;sì;0;11,87594;44,29561;039010
+Emilia-Romagna;Ravenna;Faenza;Fondazione Guerrino Tramonti;Museo;260;sì;20;230;1;no;0;11,89401;44,28454;039010
+Emilia-Romagna;Ravenna;Faenza;Museo Ceramica Gatti;Museo;4000;sì;25;220;0;no;0;11,89252;44,28183;039010
+Emilia-Romagna;Ravenna;Faenza;Museo Leandro Lega;Museo;80;sì;30;10;4;no;0;11,89356;44,28527;039010
+Emilia-Romagna;Ravenna;Fusignano;Museo Civico San Rocco;Museo;1000;sì;30;80;3;sì;0;11,95807;44,46843;039011
+Emilia-Romagna;Ravenna;Fusignano;Museo di Auto e Moto Storiche 'Mauricette e Primo Contoli';Museo;20;sì;;4;1;no;0;11,95471;44,47188;039011
+Emilia-Romagna;Ravenna;Fusignano;Museo Romagna Air Finders;Museo;2000;sì;30;60;1;no;0;11,95731;44,46805;039011
+Emilia-Romagna;Ravenna;Lugo;Museo Francesco Baracca;Museo;3729;no;10;300;2;sì;0;11,90925;44,41728;039012
+Emilia-Romagna;Ravenna;Lugo;Casa Rossini;Museo;850;sì;20;130;3;no;0;11,90511;44,42271;039012
+Emilia-Romagna;Ravenna;Massa Lombarda;Museo 'Carlo Venturini';Museo;1103;sì;20;295;2;no;0;11,83084;44,44520;039013
+Emilia-Romagna;Ravenna;Massa Lombarda;Museo della Frutticoltura Adolfo Bonvicini;Museo;160;sì;10;50;2;sì;0;11,83304;44,44183;039013
+Emilia-Romagna;Ravenna;Ravenna;MAR Museo d'Arte della Citta' di Ravenna;Museo;16901;no;20;317;3;sì;0;12,20640;44,41379;039014
+Emilia-Romagna;Ravenna;Ravenna;Natura - Museo Ravennate di Scienze Naturali 'Alfredo Brandolini';Museo;7321;no;5;312;3;sì;0;12,15164;44,54412;039014
+Emilia-Romagna;Ravenna;Ravenna;Domus dei Tappeti di Pietra;Monumento;37982;no;22;280;4;no;0;12,19448;44,41884;039014
+Emilia-Romagna;Ravenna;Ravenna;Museo la Casa delle Marionette;Museo;890;no;20;260;3;sì;0;12,20087;44,41940;039014
+Emilia-Romagna;Ravenna;Ravenna;Museo e Cappella Arcivescovile e Battistero Neoniano;Monumento;415000;no;40;365;8;no;1;12,19761;44,41521;039014
+Emilia-Romagna;Ravenna;Ravenna;Museo Nazionale delle Attivita' Subacquee;Museo;300;no;5;32;2;no;0;12,27920;44,48505;039014
+Emilia-Romagna;Ravenna;Ravenna;Museo e Casa Dante;Museo;21076;no;30;364;3;sì;0;12,20097;44,41636;039014
+Emilia-Romagna;Ravenna;Ravenna;Museo Tamo Mosaico;Museo;11647;no;20;267;3;sì;0;12,19994;44,41380;039014
+Emilia-Romagna;Ravenna;Ravenna;Basilica di San Vitale e Mausoleo di Galla Placidia;Monumento;415000;no;40;365;8;no;1;12,19630;44,42049;039014
+Emilia-Romagna;Ravenna;Ravenna;Basilica di Sant'Apollinare Nuovo;Monumento;415000;no;40;365;8;no;1;12,20459;44,41672;039014
+Emilia-Romagna;Ravenna;Ravenna;Istituzione Biblioteca Classense;Monumento;203922;sì;5;300;5;sì;0;12,19994;44,41436;039014
+Emilia-Romagna;Ravenna;Ravenna;Classis Ravenna - Museo della Citta' e del Territorio;Museo;20000;no;25;250;4;sì;0;12,23786;44,37996;039014
+Emilia-Romagna;Ravenna;Riolo Terme;Museo del Paesaggio Dell'Appennino Faentino;Monumento;12166;no;5;249;5;sì;0;11,72234;44,27545;039015
+Emilia-Romagna;Ravenna;Russi;Museo Civico;Museo;200;sì;30;30;2;sì;0;12,03250;44,37248;039016
+Emilia-Romagna;Ravenna;Russi;Museo della Vita Contadina in Romagna;Museo;1940;sì;5;120;2;sì;0;12,07937;44,35984;039016
+Emilia-Romagna;Reggio nell'Emilia;Boretto;Museo del Po, della Navigazione Interna e del Governo delle Acque;Area archeologica;532;no;20;50;2;sì;0;10,55592;44,90684;035005
+Emilia-Romagna;Reggio nell'Emilia;Brescello;Museo Archeologico Albino Umilita';Museo;23334;no;40;355;4;no;1;10,51408;44,90097;035006
+Emilia-Romagna;Reggio nell'Emilia;Brescello;Museo 'Peppone e Don Camillo';Museo;23334;no;40;355;4;no;1;10,51467;44,90076;035006
+Emilia-Romagna;Reggio nell'Emilia;Brescello;Brescello e Guareschi, il Territorio e il Cinema;Museo;23334;no;40;355;4;no;1;10,51412;44,90114;035006
+Emilia-Romagna;Reggio nell'Emilia;Ventasso;Museo del Sughero;Museo;3400;sì;5;200;2;no;0;10,33213;44,38821;035046
+Emilia-Romagna;Reggio nell'Emilia;Canossa;Museo 'la Casa del Tibet';Museo;700;sì;10;95;3;no;0;10,47195;44,56443;035018
+Emilia-Romagna;Reggio nell'Emilia;Correggio;Museo 'il Correggio';Museo;6000;sì;20;330;3;no;0;10,78035;44,77035;035020
+Emilia-Romagna;Reggio nell'Emilia;Gattatico;Istituto Alcide Cervi;Museo;29468;no;5;313;5;sì;0;10,49673;44,79136;035022
+Emilia-Romagna;Reggio nell'Emilia;Gualtieri;Museo Documentario e Centro Studi Antonio Ligabue e Donazione Umberto Tirelli-Trappetti;Museo;3740;no;5;72;3;no;0;10,63109;44,90503;035023
+Emilia-Romagna;Reggio nell'Emilia;Guastalla;Palazzo Ducale Guastalla;Museo;9476;no;4;220;3;sì;0;10,65440;44,92245;035024
+Emilia-Romagna;Reggio nell'Emilia;Guastalla;Piccolo Museo della Moto;Museo;300;sì;;;0;;0;10,65288;44,91007;035024
+Emilia-Romagna;Reggio nell'Emilia;Montecchio Emilia;Museo Storico del Parmigiano Reggiano e Civilta' Contadina della Val d'Enza;Museo;1000;sì;10;250;1;no;0;10,47903;44,72137;035027
+Emilia-Romagna;Reggio nell'Emilia;Montecchio Emilia;Museo del Vino 'la Rampata';Museo;500;sì;30;200;3;no;0;10,44809;44,73399;035027
+Emilia-Romagna;Reggio nell'Emilia;Novellara;Museo Civico 'Gonzaga';Museo;1308;sì;1;62;2;sì;0;10,73208;44,84514;035028
+Emilia-Romagna;Reggio nell'Emilia;Poviglio;Museo della Terramara Santa Rosa;Museo;627;sì;0;250;4;sì;0;10,53858;44,84181;035029
+Emilia-Romagna;Reggio nell'Emilia;Reggiolo;Raccolta d'Arte 'A. R. Giorgi';Museo;500;sì;1;100;4;no;0;10,80372;44,91780;035032
+Emilia-Romagna;Reggio nell'Emilia;Reggio nell'Emilia;Museo di Storia della Psichiatria;Museo;5577;sì;2;98;4;sì;0;10,66542;44,68669;035033
+Emilia-Romagna;Reggio nell'Emilia;Reggio nell'Emilia;Musei Civici - Palazzo dei Musei;Museo;75393;sì;3;312;7;sì;0;10,63204;44,70001;035033
+Emilia-Romagna;Reggio nell'Emilia;Villa Minozzo;Museo della Civilta' Contadina A. Motti;Museo;10;sì;0;5;3;no;0;10,46761;44,40211;035045
+Emilia-Romagna;Reggio nell'Emilia;Reggio nell'Emilia;Museo del Santuario della Beata Vergine della Ghiara;Museo;120;sì;0;5;0;no;0;10,62646;44,69929;035033
+Emilia-Romagna;Reggio nell'Emilia;Reggio nell'Emilia;Musei Civici - Museo del Tricolore;Museo;17456;sì;3;318;5;sì;0;10,63033;44,69712;035033
+Emilia-Romagna;Reggio nell'Emilia;Reggio nell'Emilia;Musei Civici - Galleria Parmeggiani;Museo;7926;sì;20;290;3;sì;0;10,62880;44,70054;035033
+Emilia-Romagna;Reggio nell'Emilia;Cavriago;Museo la Casa dei Burattini di Otello Sarzi;Museo;480;no;10;180;3;sì;0;10,55294;44,71460;035017
+Emilia-Romagna;Reggio nell'Emilia;Reggio nell'Emilia;Museo Diocesano;Museo;2200;sì;2;140;5;no;0;10,63189;44,69801;035033
+Emilia-Romagna;Reggio nell'Emilia;Reggio nell'Emilia;Collezione Maramotti;Museo;10000;sì;30;193;2;no;0;10,60151;44,70838;035033
+Emilia-Romagna;Reggio nell'Emilia;Rolo;Museo della Tarsia;Museo;100;no;1;330;5;no;0;10,85631;44,88717;035035
+Emilia-Romagna;Reggio nell'Emilia;San Martino in Rio;Museo Dell'Agricoltura e del Mondo Rurale;Museo;3283;no;2;150;2;sì;0;10,78446;44,73286;035037
+Emilia-Romagna;Reggio nell'Emilia;San Martino in Rio;Museo Dell'Automobile Srl;Museo;5000;sì;20;100;7;sì;0;10,78299;44,73646;035037
+Emilia-Romagna;Reggio nell'Emilia;San Martino in Rio;Rocca Estense- Pinacoteca Coppelli;Monumento;4800;sì;2;260;2;sì;0;10,78462;44,73273;035037
+Emilia-Romagna;Reggio nell'Emilia;San Polo d'Enza;Museo della Resistenza 'S. d'Acquisto';Museo;50;sì;0;5;0;no;0;10,42091;44,62630;035038
+Emilia-Romagna;Reggio nell'Emilia;Villa Minozzo;Galleria del Maggio Drammatico;Museo;125;sì;0;50;2;no;0;10,46726;44,36526;035045
+Emilia-Romagna;Rimini;Bellaria-Igea Marina;Museo delle Conchiglie;Monumento;4928;sì;40;200;2;no;0;12,46552;44,14460;099001
+Emilia-Romagna;Rimini;Bellaria-Igea Marina;Museo 'la Casa Rossa di Alfredo Panzini';Monumento;809;sì;20;192;3;sì;0;12,45099;44,15851;099001
+Emilia-Romagna;Rimini;Bellaria-Igea Marina;Noi. Museo della Storia e della Memoria;Museo;70;sì;30;15;5;no;0;12,46037;44,14319;099001
+Emilia-Romagna;Rimini;Bellaria-Igea Marina;Museo Radio d'Epoca;Museo;1744;sì;40;198;3;no;0;12,46087;44,15023;099001
+Emilia-Romagna;Rimini;Cattolica;Museo della Regina;Museo;5559;sì;20;324;4;sì;0;12,74092;43,96361;099002
+Emilia-Romagna;Rimini;Coriano;Museo 'la Storia del Sic';Museo;13000;no;10;200;6;no;0;12,60247;43,96535;099003
+Emilia-Romagna;Rimini;Coriano;Museo Elisabetta Renzi;Museo;250;sì;;;0;;0;12,60230;43,96433;099003
+Emilia-Romagna;Rimini;Gemmano;Museo Naturalistico della Riserva Orientata di Onferno;Museo;3500;sì;10;172;2;sì;0;12,54598;43,87312;099004
+Emilia-Romagna;Rimini;Mondaino;Musei di Mondaino - Sezione Paleontologica;Museo;3002;no;20;192;3;sì;0;12,67126;43,85588;099006
+Emilia-Romagna;Rimini;Montefiore Conca;Collezione Permanente della Rocca Malatestiana (Rocca di Montefiore Conca);Monumento;9208;no;10;120;0;sì;0;12,61147;43,89078;099008
+Emilia-Romagna;Rimini;Montegridolfo;Museo della Linea dei Goti;Museo;2500;sì;25;230;5;sì;0;12,68949;43,85913;099009
+Emilia-Romagna;Rimini;Montescudo-Monte Colombo;Museo della Linea Gotica Orientale;Museo;500;sì;15;200;2;sì;0;12,54164;43,92996;099029
+Emilia-Romagna;Rimini;Montescudo-Monte Colombo;Museo Etnografico di Valliano;Museo;856;sì;5;200;3;sì;0;12,55604;43,93391;099029
+Emilia-Romagna;Rimini;Poggio Torriana;Museo Mulino Sapignoli;Museo;1124;no;0;302;4;no;0;12,41273;44,02196;099028
+Emilia-Romagna;Rimini;Riccione;Galleria d'Arte Moderna e Contemporanea Villa Franceschi;Museo;4600;sì;20;298;4;no;0;12,66128;44,00035;099013
+Emilia-Romagna;Rimini;Riccione;Museo del Territorio Luigi Ghirotti Riccione;Museo;4000;sì;1;255;4;sì;0;12,65236;43,99445;099013
+Emilia-Romagna;Rimini;Rimini;Museo della Citta' Luigi Tonini;Museo;38285;no;20;315;3;sì;0;12,56687;44,06266;099014
+Emilia-Romagna;Rimini;Rimini;Domus del Chirurgo;Area archeologica;39173;no;20;315;2;no;0;12,56756;44,06222;099014
+Emilia-Romagna;Rimini;Rimini;Museo della Piccola Pesca e Conchiglie _ e'Scaion A.p.s.;Museo;1000;sì;10;100;0;sì;0;12,52758;44,09442;099014
+Emilia-Romagna;Rimini;Rimini;Museo degli Sguardi. Raccolte Etnografiche di Rimini;Museo;405;no;10;28;2;sì;0;12,54831;44,04041;099014
+Emilia-Romagna;Rimini;Rimini;Museo Nazionale del Motociclo;Museo;1476;no;30;180;2;no;0;12,61202;43,99856;099014
+Emilia-Romagna;Rimini;Rimini;Part - Palazzi Dell'Arte Rimini;Museo;24606;no;20;315;2;sì;0;12,56568;44,06078;099014
+Emilia-Romagna;Rimini;Rimini;Tesoro della Cattedrale;Museo;80;sì;10;30;3;no;0;12,57035;44,06000;099014
+Emilia-Romagna;Rimini;Saludecio;Museo di Saludecio e del Santo Amato Ronconi;Museo;1800;sì;20;100;3;no;0;12,66844;43,87300;099015
+Emilia-Romagna;Rimini;San Giovanni in Marignano;Raccolta Storica e Archeologica;Museo;100;sì;0;15;3;no;0;12,71393;43,93904;099017
+Emilia-Romagna;Rimini;Santarcangelo di Romagna;Met-Museo degli Usi e Costumi della Gente di Romagna;Museo;4600;sì;5;365;2;sì;0;12,44682;44,06867;099018
+Emilia-Romagna;Rimini;Santarcangelo di Romagna;Musas - Museo Storico Archeologico;Museo;3800;sì;10;365;3;sì;0;12,44347;44,06442;099018
+Emilia-Romagna;Rimini;Santarcangelo di Romagna;Museo del Bottone;Museo;6000;sì;30;240;3;no;0;12,44377;44,06395;099018
+Emilia-Romagna;Rimini;Verucchio;Museo Civico Archeologico;Museo;6437;no;20;306;5;sì;0;12,41915;43,98517;099020
+Emilia-Romagna;Rimini;Verucchio;Rocca Malatestiana;Monumento;16849;no;20;230;1;sì;0;12,42131;43,98428;099020
+Emilia-Romagna;Rimini;Verucchio;Museo Vivente delle Arti Grafiche 'Pazzini 130 Anni';Museo;0;sì;;30;2;no;0;12,41880;43,99275;099020
+Emilia-Romagna;Rimini;Casteldelci;Casa Museo Sandro Colarieti - Museo Archeologico Uguccione della Faggiola;Museo;118;sì;20;95;3;no;0;12,15487;43,79135;099021
+Emilia-Romagna;Rimini;Novafeltria;Sulphur Museo Storico Minerario;Museo;1000;no;5;50;2;sì;0;12,22739;43,90374;099023
+Emilia-Romagna;Rimini;Pennabilli;Museo del Montefeltro;Museo;350;no;5;150;4;sì;0;12,26311;43,81648;099024
+Emilia-Romagna;Rimini;Pennabilli;Musss Museo Naturalistico del Parco Sasso Simone e Simoncello;Museo;1199;sì;6;76;6;sì;0;12,27026;43,81864;099024
+Emilia-Romagna;Rimini;San Leo;Museo d'Arte Sacra;Museo;100;no;30;300;2;no;0;12,34315;43,89682;099025
+Emilia-Romagna;Rimini;Sant'Agata Feltria;La Rocca delle Fiabe;Monumento;4200;no;20;240;0;sì;0;12,20678;43,86540;099026
+Emilia-Romagna;Rimini;Sant'Agata Feltria;Museo delle Arti Rurali;Museo;1200;sì;10;200;6;sì;0;12,20834;43,86040;099026
+Emilia-Romagna;Rimini;Sant'Agata Feltria;Teatro Museo Angelo Mariani;Monumento;4000;sì;30;281;0;sì;0;12,20835;43,86410;099026
+Emilia-Romagna;Rimini;Talamello;Museo Pinacoteca Gualtieri;Museo;350;no;15;60;4;sì;0;12,28439;43,90563;099027
+Emilia-Romagna;Rimini;Pennabilli;Il Mondo di Tonino Guerra;Museo;7000;sì;20;360;1;sì;0;12,26128;43,81637;099024
+Emilia-Romagna;Piacenza;San Pietro in Cerro;N.d.;Museo;2300;no;15;60;3;no;0;9,94996;45,02246;033041
+Emilia-Romagna;Piacenza;San Pietro in Cerro;N.d.;Monumento;1500;no;10;60;3;no;0;9,94996;45,02246;033041
+Emilia-Romagna;Piacenza;Fiorenzuola d'Arda;N.d.;Museo;450;no;4;30;5;no;0;9,88031;44,91320;033021
+Emilia-Romagna;Bologna;Alto Reno Terme;N.d.;Museo;80;sì;5;40;1;no;0;10,96230;44,11668;037062
+Emilia-Romagna;Bologna;Castenaso;N.d.;Museo;200;no;5;28;3;no;0;11,43476;44,50508;037021
+Emilia-Romagna;Bologna;Pieve di Cento;N.d.;Museo;2900;no;5;120;3;sì;0;11,30379;44,71118;037048
+Emilia-Romagna;Bologna;Bologna;N.d.;Museo;2000;no;10;150;3;no;0;11,32001;44,50084;037006
+Emilia-Romagna;Bologna;Bologna;N.d.;Museo;900;sì;30;144;3;no;0;11,35010;44,48012;037006
+Emilia-Romagna;Reggio nell'Emilia;Vetto;N.d.;Museo;40;sì;;150;0;no;0;10,30734;44,46197;035042
+Emilia-Romagna;Reggio nell'Emilia;Boretto;N.d.;Museo;850;sì;25;125;2;no;0;10,53813;44,90868;035005
+Emilia-Romagna;Reggio nell'Emilia;Boretto;N.d.;Museo;250;sì;10;50;0;sì;0;10,54185;44,90280;035005
+Emilia-Romagna;Parma;Soragna;N.d.;Monumento;12078;no;5;260;0;no;0;10,12230;44,92723;034036
+Emilia-Romagna;Parma;Montechiarugolo;N.d.;Monumento;5500;no;15;95;2;sì;0;10,42338;44,69286;034023
+Emilia-Romagna;Parma;Neviano degli Arduini;N.d.;Museo;300;sì;10;52;2;no;0;10,34331;44,53218;034024
+Emilia-Romagna;Parma;Valmozzola;N.d.;Museo;100;sì;10;30;1;no;0;9,88570;44,56817;034044
+Emilia-Romagna;Forli'-Cesena;Roncofreddo;N.d.;Museo;250;sì;20;45;1;no;0;12,31821;44,04168;040037
+Emilia-Romagna;Forli'-Cesena;Sogliano al Rubicone;N.d.;Museo;5000;sì;20;80;1;no;0;12,29980;44,00423;040046
+Emilia-Romagna;Forli'-Cesena;Sogliano al Rubicone;N.d.;Museo;5000;sì;5;100;2;no;0;12,29984;44,00420;040046
+Emilia-Romagna;Rimini;Pennabilli;N.d.;Museo;3800;no;10;210;3;sì;0;12,26542;43,81667;099024

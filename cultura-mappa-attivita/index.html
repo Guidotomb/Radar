@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Musei, teatro, cinema: la partecipazione culturale per regione – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<link rel="stylesheet" href="../assets/cultura.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/topojson-client-3.1.0.min.js"></script>
+<script src="../assets/radar.js"></script>
+<style>
+  .map-wrap { display: flex; gap: 28px; align-items: flex-start; }
+  #mappa { flex: 1 1 auto; min-width: 0; margin: 0; }
+  #ripartizioni { flex: 0 0 230px; margin: 0; }
+  @media (max-width: 620px) { .map-wrap { flex-direction: column; align-items: stretch; gap: 8px; } #mappa, #ripartizioni { flex: none; width: 100%; } }
+  .area { stroke: var(--bg); stroke-width: 0.8; cursor: pointer; transition: opacity 180ms ease, fill 400ms ease; }
+  .area.is-on { stroke: var(--ink); stroke-width: 1.4; }
+  .rip-gap { font-size: 13px; line-height: 1.4; margin: 6px 0 0; }
+  .rip-gap b { font-weight: 700; }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Al museo il Sud è indietro di 14 punti. Al cinema di meno di cinque</h1>
+    <p class="r-sub">Persone di 6 anni e più che nel 2025 hanno partecipato almeno una volta all'attività, in % della popolazione. Il colore indica la distanza dalla media italiana</p>
+  </header>
+
+  <div class="r-tabs" id="tabs" role="group" aria-label="Scegli l'attività"></div>
+
+  <div class="map-wrap">
+    <figure class="r-chart" id="mappa"></figure>
+    <figure class="r-chart" id="ripartizioni">
+      <p class="r-chart__head" id="rip-head">Nord, Centro e Mezzogiorno</p>
+      <p class="r-chart__sub" id="rip-sub"></p>
+    </figure>
+  </div>
+  <div class="legend-scale" id="legenda"></div>
+
+  <footer class="r-foot">
+    <span>Fonte: Istat, Annuario statistico italiano 2026 (indagine Aspetti della vita quotidiana, dati 2025)</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var ATT = [
+    { k: "Musei e mostre", s: "Musei e mostre" },
+    { k: "Siti archeologici e monumenti", s: "Siti archeologici" },
+    { k: "Teatro", s: "Teatro" },
+    { k: "Cinema", s: "Cinema" },
+    { k: "Musica classica e opera", s: "Musica classica" },
+    { k: "Altri concerti", s: "Altri concerti" }
+  ];
+  // classi di distanza dalla media nazionale, in punti
+  var BREAKS = [-10, -5, -2, 2, 5, 10];
+  var COLS = ["var(--red-2)", "var(--red-3)", "var(--red-4)", "var(--grey-5)", "var(--blue-4)", "var(--blue-3)", "var(--blue-2)"];
+  var LABS = ["oltre 10 punti sotto", "da 5 a 10 sotto", "da 2 a 5 sotto", "entro 2 punti", "da 2 a 5 sopra", "da 5 a 10 sopra", "oltre 10 sopra"];
+  function cls(d) { var i = 0; while (i < BREAKS.length && d > BREAKS[i]) i++; if (d === BREAKS[2]) i = 2; return i; }
+  function sign(v) { return (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v), 1); }
+
+  var cur = ATT[0].k;
+
+  Promise.all([R.loadCSV("../data/cultura-attivita-regioni.csv"), fetch("../data/cultura-aree-italia.topojson").then(function (r) { return r.json(); })]).then(function (res) {
+    var rows = res[0], topo = res[1];
+    rows.forEach(function (r) { ATT.forEach(function (a) { r[a.k] = R.num(r[a.k]); }); });
+    var byGeo = {}; rows.filter(function (r) { return r.Tipo === "area"; }).forEach(function (r) { byGeo[r.Geo] = r; });
+    var ita = rows.find(function (r) { return r.Territorio === "Italia"; });
+    var rip = ["Nord", "Centro", "Mezzogiorno"].map(function (n) { return rows.find(function (r) { return r.Territorio === n; }); });
+    var feats = topojson.feature(topo, topo.objects[Object.keys(topo.objects)[0]]).features;
+    feats.forEach(function (f) { f.row = byGeo[f.properties.area]; });
+
+    // ---- pulsanti ----
+    var tabs = d3.select("#tabs").selectAll("button").data(ATT).join("button").attr("type", "button")
+      .text(function (a) { return a.s; })
+      .attr("aria-pressed", function (a) { return a.k === cur ? "true" : "false"; })
+      .on("click", function (ev, a) { cur = a.k; tabs.attr("aria-pressed", function (b) { return b.k === cur ? "true" : "false"; }); update(true); });
+
+    // ---- legenda ----
+    var lg = d3.select("#legenda");
+    lg.append("span").text("Sotto la media");
+    lg.append("span").attr("class", "cells").selectAll("i").data(COLS).join("i").style("background", function (c) { return c; })
+      .attr("title", function (c, i) { return LABS[i]; });
+    lg.append("span").text("Sopra la media");
+
+    var host = document.getElementById("mappa");
+    var tip = R.tooltip(host);
+    var paths, labels, g, drawRip = function () {};
+    R.dismissOutside(host, function () { tip.hide(); if (paths) paths.classed("is-on", false).classed("is-dimmed", false); });
+
+    function rowsTip(r) {
+      return ATT.map(function (a) { return [a.s, fmt(r[a.k], 1) + "%"]; });
+    }
+
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var H = Math.round(Math.min(W * 1.12, narrow ? 460 : 560));
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img");
+      svg.append("title").text("Mappa delle regioni italiane per partecipazione culturale");
+      var proj = d3.geoConicConformal().parallels([38, 46]).rotate([-12.5, 0]).fitExtent([[4, 6], [W - 4, H - 6]], { type: "FeatureCollection", features: feats });
+      var path = d3.geoPath(proj);
+      g = svg.append("g");
+      paths = g.selectAll("path").data(feats).join("path").attr("class", "area mark").attr("d", path)
+        .style("fill", "var(--grey-5)");
+      R.enter(paths, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); });
+      labels = svg.append("g").attr("class", "anno");
+      svg.node().__path = path;
+      // interazione
+      paths.on("pointerenter pointerdown", function (ev, f) {
+        var r = f.row; if (!r) return;
+        paths.classed("is-on", function (q) { return q === f; }).classed("is-dimmed", function (q) { return q !== f; });
+        var diff = r[cur] - ita[cur];
+        var c = path.centroid(f);
+        tip.show(R.tipHTML({
+          title: r.Territorio, value: fmt(r[cur], 1) + "%", unit: cur.toLowerCase(),
+          rows: [["Rispetto all'Italia", sign(diff) + " punti"]].concat(rowsTip(r).filter(function (q) { return q[0] !== ATT.find(function (a) { return a.k === cur; }).s; })),
+          note: (r.Territorio === "Trento" || r.Territorio === "Bolzano") ? "Provincia autonoma" : null
+        }), c[0], c[1]);
+      }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); paths.classed("is-on", false).classed("is-dimmed", false); } });
+      update(false, phase);
+    });
+
+    function update(animate, phase) {
+      var a = ATT.find(function (x) { return x.k === cur; });
+      var vals = feats.filter(function (f) { return f.row; });
+      var t = animate ? paths.transition().duration(R.DUR * 0.6) : paths;
+      t.style("fill", function (f) { return f.row ? COLS[cls(f.row[cur] - ita[cur])] : "var(--grey-5)"; });
+      d3.select(host).select("svg").attr("aria-label", a.k + ": in Italia " + fmt(ita[cur], 1) + "%. " +
+        rip.map(function (r) { return r.Territorio + " " + fmt(r[cur], 1) + "%"; }).join(", ") + ".");
+      // annotazioni: regione più alta e più bassa
+      var path = d3.select(host).select("svg").node().__path;
+      var hi = d3.greatest(vals, function (f) { return f.row[cur]; }), lo = d3.least(vals, function (f) { return f.row[cur]; });
+      labels.selectAll("*").remove();
+      [hi, lo].forEach(function (f, i) {
+        var c = path.centroid(f);
+        var W = +d3.select(host).select("svg").attr("width");
+        var right = c[0] < W * 0.55;
+        var tx = right ? Math.min(c[0] + 46, W - 4) : Math.max(c[0] - 46, 4);
+        var ty = i === 0 ? c[1] - 18 : c[1] + 22;
+        labels.append("path").attr("d", "M" + c[0] + "," + c[1] + "L" + (right ? tx - 3 : tx + 3) + "," + ty);
+        labels.append("circle").attr("cx", c[0]).attr("cy", c[1]).attr("r", 1.75);
+        var tt = labels.append("text").attr("x", tx).attr("y", ty).attr("dy", "0.35em").attr("text-anchor", right ? "start" : "end");
+        tt.append("tspan").attr("font-weight", 600).text(fmt(f.row[cur], 1) + "% ");
+        tt.append("tspan").text(f.row.Territorio);
+      });
+      if (phase === "pre") labels.style("opacity", 0);
+      else if (phase === "play") labels.style("opacity", 0).transition().delay(R.DUR * 0.7).duration(300).style("opacity", 1);
+      else labels.style("opacity", 1);
+      drawRip(animate);
+    }
+
+    // ---- pannello ripartizioni ----
+    var host2 = document.getElementById("ripartizioni");
+    R.responsive(host2, function (W, phase) {
+      d3.select(host2).select("svg").remove();
+      var labW = 92, rowH = 30, bh = 16, H = rowH * 3 + 4;
+      var svg = d3.select(host2).append("svg").attr("width", W).attr("height", H);
+      var g2 = svg.append("g");
+      var w = W - labW - 44;
+      var x = d3.scaleLinear().range([0, w]);
+      g2.selectAll("text.lab").data(rip).join("text").attr("class", "tick-label lab").attr("x", 0)
+        .attr("y", function (r, i) { return i * rowH + bh / 2 + 4; }).attr("dy", "0.35em")
+        .style("fill", "var(--ink)").text(function (r) { return r.Territorio; });
+      var bars = g2.selectAll("path.b").data(rip).join("path").attr("class", "b")
+        .style("fill", function (r) { return r.Territorio === "Mezzogiorno" ? "var(--red)" : "var(--grey)"; });
+      var vals = g2.selectAll("text.v").data(rip).join("text").attr("class", "val-label v").attr("dy", "0.35em");
+      var subP = d3.select("#rip-sub");
+      var gapP = d3.select(host2).selectAll("p.rip-gap").data([0]).join("p").attr("class", "rip-gap");
+      drawRip = function (animate) {
+        x.domain([0, Math.max(60, d3.max(rip, function (r) { return r[cur]; }))]);
+        var T = function (sel) { return animate ? sel.transition().duration(R.DUR * 0.6) : sel; };
+        T(bars).attr("d", function (r) { var i = rip.indexOf(r); return R.barPathH(labW, i * rowH + 4, x(r[cur]), bh, 2); });
+        T(vals).attr("x", function (r) { return labW + x(r[cur]) + 6; }).attr("y", function (r) { var i = rip.indexOf(r); return i * rowH + 4 + bh / 2; });
+        vals.text(function (r) { return fmt(r[cur], 1); });
+        var nord = rip[0], mez = rip[2];
+        var d = mez[cur] - Math.max(nord[cur], rip[1][cur]);
+        var best = nord[cur] >= rip[1][cur] ? "il Nord" : "il Centro";
+        subP.text("Partecipazione per area, in %. Italia: " + fmt(ita[cur], 1) + "%");
+        gapP.html(d < 0
+          ? "Il Mezzogiorno è <b>" + fmt(-d, 1) + " punti</b> sotto " + best
+          : "Il Mezzogiorno è <b>" + fmt(d, 1) + " punti</b> sopra " + best);
+      };
+      drawRip(false);
+    });
+  }).catch(function (e) { R.fail("#mappa", e); });
+})();
+</script>
+</body>
+</html>

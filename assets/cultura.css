@@ -1,0 +1,34 @@
+/* Controlli comuni alle dataviz del pezzo sulla cultura (pulsanti e menu) */
+.r-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 22px 0 0; }
+.r-tabs button {
+  font: 500 13px/1 var(--sans); color: var(--ink); background: transparent;
+  border: 1px solid var(--rule); border-radius: 999px; padding: 7px 12px; cursor: pointer;
+}
+.r-tabs button:hover { border-color: var(--ink-2); }
+.r-tabs button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.r-tabs button:focus-visible, .r-select select:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.r-select { display: flex; flex-wrap: wrap; gap: 10px 14px; margin: 22px 0 0; }
+.r-select label { display: flex; flex-direction: column; gap: 4px; font: 600 12px/1.2 var(--sans); color: var(--ink-2); flex: 1 1 180px; min-width: 0; }
+.r-select select {
+  font: 500 14px/1.2 var(--sans); color: var(--ink); background: var(--tip-bg);
+  border: 1px solid var(--rule); border-radius: 2px; padding: 8px 30px 8px 10px; width: 100%;
+  appearance: none; -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%), linear-gradient(135deg, var(--ink-2) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%; background-size: 5px 5px; background-repeat: no-repeat;
+}
+.legend-scale { display: flex; align-items: center; gap: 0; margin: 8px 0 0; font-size: 12px; color: var(--ink-2); flex-wrap: wrap; }
+.legend-scale .cells { display: flex; gap: 2px; margin: 0 8px; }
+.legend-scale .cells i { display: block; width: 26px; height: 10px; border-radius: 2px; }
+.r-cards { display: grid; gap: 10px; margin-top: 14px; }
+.r-card { border-top: 1px solid var(--rule); padding: 12px 0 4px; }
+.r-card h3 { font: 700 18px/1.2 var(--serif); margin: 0 0 4px; color: var(--title); }
+.r-card .meta { font-size: 12px; color: var(--ink-2); margin: 0 0 8px; }
+.r-card dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 16px; margin: 0; }
+.r-card dt { font-size: 12px; color: var(--ink-2); }
+.r-card dd { margin: 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.r-card .note { font-size: 12px; color: var(--ink-2); margin: 8px 0 0; }
+.r-card.is-on { border-top: 2px solid var(--blue); }
+.r-count { font-size: 13px; color: var(--ink-2); margin: 16px 0 0; }
+.r-more { font: 500 13px/1 var(--sans); color: var(--blue); background: none; border: 0; padding: 10px 0; cursor: pointer; }
+
+line.grid { stroke: var(--rule); stroke-width: 1; shape-rendering: crispEdges; }

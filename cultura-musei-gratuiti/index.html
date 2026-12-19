@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Musei gratuiti e visite per regione – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<link rel="stylesheet" href="../assets/cultura.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style> .pt { cursor: pointer; } .pt-label { font-size: 12px; fill: var(--ink-2); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; } </style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Gratis o a pagamento, al museo non cambia</h1>
+    <p class="r-sub">Per regione: quota di musei a ingresso completamente gratuito (censimento 2025) e quota di residenti di 6 anni e più che hanno visitato musei o mostre nel 2025</p>
+  </header>
+
+  <figure class="r-chart" id="scatter"></figure>
+  <div class="r-key"><span><i class="sw" style="background:var(--blue);border-radius:50%"></i>Centro-nord</span><span><i class="sw" style="background:var(--grey);border-radius:50%"></i>Mezzogiorno</span><span><i class="sw" style="background:var(--red);border-radius:50%"></i>Calabria</span></div>
+
+  <footer class="r-foot">
+    <span>Fonte: Istat, Annuario statistico italiano 2026; Istat, censimento dei musei 2025 (dati provvisori)</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  R.loadCSV("../data/cultura-attivita-regioni.csv").then(function (rows) {
+    var ita = rows.find(function (r) { return r.Territorio === "Italia"; });
+    var I = { x: R.num(ita["Quota musei gratuiti"]), y: R.num(ita["Musei e mostre"]) };
+    var data = rows.filter(function (r) { return r.Tipo === "area"; }).map(function (r) {
+      return { n: r.Territorio, x: R.num(r["Quota musei gratuiti"]), y: R.num(r["Musei e mostre"]), mus: R.num(r["Musei censiti 2025"]), rip: r.Ripartizione };
+    });
+    // correlazione calcolata dai dati
+    var mx = d3.mean(data, function (d) { return d.x; }), my = d3.mean(data, function (d) { return d.y; });
+    var cov = d3.sum(data, function (d) { return (d.x - mx) * (d.y - my); });
+    var corr = cov / Math.sqrt(d3.sum(data, function (d) { return (d.x - mx) * (d.x - mx); }) * d3.sum(data, function (d) { return (d.y - my) * (d.y - my); }));
+    var calab = data.find(function (d) { return d.n === "Calabria"; });
+    var LAB = ["Calabria", "Sardegna", "Friuli-Venezia Giulia", "Trento", "Umbria", "Lazio", "Basilicata", "Bolzano"];
+
+    var host = document.getElementById("scatter");
+    var tip = R.tooltip(host);
+    var pts;
+    R.dismissOutside(host, function () { tip.hide(); if (pts) pts.classed("is-dimmed", false); });
+
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var m = { top: 40, right: 14, bottom: 42, left: 34 };
+      var H = narrow ? 380 : 440;
+      var w = W - m.left - m.right, h = H - m.top - m.bottom;
+      var x = d3.scaleLinear().domain([15, 65]).range([0, w]);
+      var y = d3.scaleLinear().domain([15, 50]).range([h, 0]);
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Grafico a dispersione: tra quota di musei gratuiti e quota di residenti che visitano musei non c'è relazione (correlazione " + fmt(corr, 2) + "). La Calabria ha il " + fmt(calab.x, 1) + "% di musei gratuiti ed è ultima per visite, " + fmt(calab.y, 1) + "%.");
+      svg.append("title").text("Musei gratuiti e visite per regione");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+      var yt = [20, 30, 40, 50], xt = [20, 30, 40, 50, 60];
+      g.append("g").selectAll("line").data(yt).join("line").attr("class", "grid").attr("x1", -m.left).attr("x2", w).attr("y1", function (d) { return y(d) + 0.5; }).attr("y2", function (d) { return y(d) + 0.5; });
+      g.append("g").selectAll("text").data(yt).join("text").attr("class", "tick-label").attr("x", -m.left).attr("y", function (d) { return y(d) - 5; }).text(function (d, i) { return d + (i === yt.length - 1 ? "%" : ""); });
+      g.append("g").selectAll("text").data(xt).join("text").attr("class", "tick-label").attr("text-anchor", "middle").attr("x", function (d) { return x(d); }).attr("y", h + 18).text(function (d) { return d + "%"; });
+      g.append("text").attr("class", "tick-label").attr("x", w).attr("y", h + 36).attr("text-anchor", "end").text("Musei a ingresso gratuito →");
+      g.append("text").attr("class", "tick-label").attr("x", -m.left).attr("y", -28).text("↑ Residenti che visitano musei o mostre");
+      // medie italiane
+      var an = g.append("g").attr("class", "anno");
+      an.append("line").attr("class", "dash").attr("x1", x(I.x)).attr("x2", x(I.x)).attr("y1", 0).attr("y2", h);
+      an.append("line").attr("class", "dash").attr("x1", 0).attr("x2", w).attr("y1", y(I.y)).attr("y2", y(I.y));
+      an.append("text").attr("x", w).attr("y", y(I.y) - 6).attr("text-anchor", "end").style("font-size", "12px").style("fill", "var(--ink-2)").text("Media Italia " + fmt(I.y, 1) + "%");
+      an.append("text").attr("x", x(I.x) + 4).attr("y", h - 6).style("font-size", "12px").style("fill", "var(--ink-2)").text("Media " + fmt(I.x, 1) + "%");
+
+      pts = g.append("g").selectAll("circle").data(data).join("circle").attr("class", "pt mark")
+        .attr("cx", function (d) { return x(d.x); }).attr("cy", function (d) { return y(d.y); })
+        .style("fill", function (d) { return d.n === "Calabria" ? "var(--red)" : (d.rip === "Mezzogiorno" ? "var(--grey)" : "var(--blue)"); })
+        .style("stroke", "var(--bg)").style("stroke-width", 1.2);
+      R.enter(pts, phase, function (s) { s.attr("r", 0); }, function (s) { s.attr("r", narrow ? 5 : 6); });
+      // etichette
+      var labs = g.append("g").selectAll("text").data(data.filter(function (d) { return LAB.indexOf(d.n) >= 0 && (!narrow || ["Calabria", "Sardegna", "Friuli-Venezia Giulia", "Trento"].indexOf(d.n) >= 0); })).join("text")
+        .attr("class", "pt-label").attr("x", function (d) { return x(d.x) + 9; }).attr("y", function (d) { return y(d.y); }).attr("dy", "0.35em")
+        .text(function (d) { return d.n === "Friuli-Venezia Giulia" ? "Friuli-V. G." : d.n; })
+        .style("fill", function (d) { return d.n === "Calabria" ? "var(--red)" : null; }).style("font-weight", function (d) { return d.n === "Calabria" ? 600 : null; });
+      labs.filter(function (d) { return d.n === "Calabria"; }).attr("x", function (d) { return x(d.x) - 9; }).attr("text-anchor", "end");
+      labs.filter(function (d) { return d.n === "Friuli-Venezia Giulia"; }).attr("x", function (d) { return x(d.x); }).attr("y", function (d) { return y(d.y) - 14; }).attr("text-anchor", "end");
+      // annotazione Calabria
+      var cx = x(calab.x), cy = y(calab.y);
+      var t = an.append("text").attr("x", cx + 2).attr("y", cy + 34).attr("text-anchor", "middle");
+      t.append("tspan").attr("x", cx).text(fmt(calab.x, 0) + "% di musei gratuiti,");
+      t.append("tspan").attr("x", cx).attr("dy", 16).text("ultima per visite");
+      an.append("path").attr("d", "M" + cx + "," + (cy + 8) + "V" + (cy + 20));
+      // legenda essenziale
+      R.enter(an, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 0.7);
+
+      pts.on("pointerenter pointerdown", function (ev, d) {
+        pts.classed("is-dimmed", function (q) { return q !== d; });
+        tip.show(R.tipHTML({ title: d.n, value: fmt(d.y, 1) + "%", unit: "visita musei o mostre",
+          rows: [["Musei gratuiti", fmt(d.x, 1) + "%"], ["Musei censiti", fmt(d.mus, 0)]] }), x(d.x) + m.left, y(d.y) + m.top);
+      }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); pts.classed("is-dimmed", false); } });
+    });
+  }).catch(function (e) { R.fail("#scatter", e); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quanti visitatori ha il museo della tua città – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<link rel="stylesheet" href="../assets/cultura.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+  .strip-dot { cursor: pointer; }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Quanti visitatori ha il museo della tua città</h1>
+    <p class="r-sub">Musei, aree archeologiche e monumenti aperti al pubblico in Italia: visitatori e servizi nel 2022</p>
+  </header>
+
+  <div class="r-select">
+    <label>Regione <select id="s-reg"></select></label>
+    <label>Provincia <select id="s-prov"></select></label>
+    <label>Comune <select id="s-com"></select></label>
+  </div>
+
+  <figure class="r-chart" id="strip">
+    <p class="r-chart__head" id="strip-head"></p>
+    <p class="r-chart__sub" id="strip-sub"></p>
+  </figure>
+
+  <p class="r-count" id="count"></p>
+  <div class="r-cards" id="cards"></div>
+
+  <footer class="r-foot">
+    <span>Fonte: Istat, Indagine sui musei e le istituzioni similari 2022 (microdati)</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt, f0 = function (v) { return fmt(v, 0); };
+  var MIN = 10, SHOW = 6;
+  var fixProv = function (p) { return p.replace("Forli'", "Forlì").replace("Reggio nell'Emilia", "Reggio Emilia"); };
+
+  R.loadCSV("../data/cultura-musei-2022.csv").then(function (rows) {
+    var data = rows.map(function (r) {
+      return { reg: r.Regione, prov: fixProv(r.Provincia), com: r.Comune, nome: r.Nome, tipo: r.Tipo, v: R.num(r.Visitatori),
+        gratis: r.Gratuito, stra: R.num(r["Quota stranieri"]), gg: R.num(r["Giorni di apertura"]), acc: R.num(r["Servizi accessibilità"]),
+        lab: r["Laboratori scuole"], cum: r["Biglietto cumulativo probabile"] === "1" };
+    });
+    var regs = Array.from(new Set(data.map(function (d) { return d.reg; }))).sort(d3.ascending);
+    var sel = { reg: "Emilia-Romagna", prov: "Bologna", com: "Bologna" };
+    var showAll = false, hi = null;
+
+    function opts(id, list, val) {
+      var s = d3.select(id);
+      s.selectAll("option").data(list).join("option").attr("value", function (d) { return d; }).text(function (d) { return d; });
+      s.property("value", val);
+    }
+    function provsOf(reg) { return Array.from(new Set(data.filter(function (d) { return d.reg === reg; }).map(function (d) { return d.prov; }))).sort(d3.ascending); }
+    function comsOf(prov) {
+      var c = d3.rollups(data.filter(function (d) { return d.prov === prov; }), function (v) { return d3.sum(v, function (d) { return d.v || 0; }); }, function (d) { return d.com; });
+      return c.sort(function (a, b) { return d3.ascending(a[0], b[0]); }).map(function (d) { return d[0]; });
+    }
+    function biggestCom(prov) {
+      return d3.greatest(d3.rollups(data.filter(function (d) { return d.prov === prov; }), function (v) { return v.length; }, function (d) { return d.com; }), function (d) { return d[1]; })[0];
+    }
+    function sync() {
+      opts("#s-reg", regs, sel.reg);
+      opts("#s-prov", provsOf(sel.reg), sel.prov);
+      opts("#s-com", comsOf(sel.prov), sel.com);
+    }
+    d3.select("#s-reg").on("change", function () { sel.reg = this.value; sel.prov = d3.greatest(d3.rollups(data.filter(function (d) { return d.reg === sel.reg; }), function (v) { return v.length; }, function (d) { return d.prov; }), function (d) { return d[1]; })[0]; sel.com = biggestCom(sel.prov); showAll = false; hi = null; sync(); render(); });
+    d3.select("#s-prov").on("change", function () { sel.prov = this.value; sel.com = biggestCom(sel.prov); showAll = false; hi = null; sync(); render(); });
+    d3.select("#s-com").on("change", function () { sel.com = this.value; showAll = false; hi = null; render(); });
+    sync();
+
+    var host = document.getElementById("strip");
+    var tip = R.tooltip(host);
+    var redraw = function () {};
+    R.dismissOutside(host, function () { tip.hide(); });
+
+    function render() { redraw(); cards(); R.scheduleHeight(); }
+
+    function cards() {
+      var list = data.filter(function (d) { return d.prov === sel.prov && d.com === sel.com; })
+        .sort(function (a, b) { return (b.v || -1) - (a.v || -1); });
+      var provList = data.filter(function (d) { return d.prov === sel.prov && d.v != null; }).map(function (d) { return d.v; }).sort(d3.ascending);
+      d3.select("#count").text(sel.com + ": " + (list.length === 1 ? "una struttura" : list.length + " strutture") + " aperte al pubblico");
+      var shown = showAll ? list : list.slice(0, SHOW);
+      var c = d3.select("#cards").selectAll("article").data(shown, function (d) { return d.nome; }).join("article").attr("class", "r-card")
+        .classed("is-on", function (d) { return d === hi; });
+      c.html(function (d) {
+        var rank = d.v == null ? null : d3.bisectLeft(provList, d.v) / provList.length;
+        var pos = rank == null ? "" : (rank >= 0.9 ? "tra il 10% più visitato della provincia" : rank >= 0.5 ? "nella metà più visitata della provincia" : "nella metà meno visitata della provincia");
+        return "<h3>" + d.nome + "</h3>" +
+          '<p class="meta">' + d.tipo + " · " + d.com + (pos ? " · " + pos : "") + "</p>" +
+          "<dl>" +
+          "<div><dt>Visitatori nel 2022</dt><dd>" + (d.v == null ? "n.d." : f0(d.v)) + "</dd></div>" +
+          "<div><dt>Ingresso</dt><dd>" + (d.gratis === "sì" ? "Gratuito" : d.gratis === "no" ? "A pagamento" : "n.d.") + "</dd></div>" +
+          "<div><dt>Visitatori stranieri</dt><dd>" + (d.stra == null ? "n.d." : f0(d.stra) + "%") + "</dd></div>" +
+          "<div><dt>Giorni di apertura</dt><dd>" + (d.gg == null ? "n.d." : f0(d.gg)) + "</dd></div>" +
+          "<div><dt>Servizi per l'accessibilità</dt><dd>" + (d.acc == null ? "n.d." : f0(d.acc) + " su 10") + "</dd></div>" +
+          "<div><dt>Laboratori per le scuole</dt><dd>" + (d.lab ? d.lab[0].toUpperCase() + d.lab.slice(1) : "n.d.") + "</dd></div>" +
+          "</dl>" +
+          (d.cum ? '<p class="note">Ha lo stesso numero di visitatori di altre strutture del comune: probabilmente sono conteggiati con un biglietto unico.</p>' : "");
+      });
+      d3.select("#cards").selectAll("button.r-more").data(list.length > SHOW && !showAll ? [0] : []).join("button").attr("class", "r-more").attr("type", "button")
+        .text("Mostra tutte le " + list.length + " strutture")
+        .on("click", function () { showAll = true; cards(); R.scheduleHeight(); });
+    }
+
+    R.responsive(host, function (W, phase) {
+      redraw = function () { draw(W); };
+      draw(W);
+      cards();
+    });
+
+    function draw(W) {
+      var narrow = R.isNarrow(W);
+      var pv = data.filter(function (d) { return d.prov === sel.prov && d.v != null; });
+      var med = d3.median(pv, function (d) { return d.v; });
+      d3.select("#strip-head").text("I " + pv.length + " musei della provincia di " + sel.prov);
+      d3.select("#strip-sub").text("Ogni punto è una struttura. In blu quelle di " + sel.com + ". La metà ha meno di " + f0(med) + " visitatori");
+      var m = { top: 22, right: 10, bottom: 8, left: 0 }, rad = narrow ? 3 : 3.6;
+      var w = W - m.left - m.right;
+      var x = d3.scaleLog().domain([MIN, 1e6]).range([0, w]).clamp(true);
+      var nodes = pv.map(function (d) { return { d: d, x: x(Math.max(d.v, MIN)), y: 0 }; });
+      var sim = d3.forceSimulation(nodes).force("x", d3.forceX(function (n) { return x(Math.max(n.d.v, MIN)); }).strength(1))
+        .force("y", d3.forceY(0).strength(0.08)).force("c", d3.forceCollide(rad + 0.5)).stop();
+      for (var k = 0; k < 140; k++) sim.tick();
+      var ext = d3.extent(nodes, function (n) { return n.y; });
+      var bh = Math.max(40, (ext[1] - ext[0]) + rad * 4);
+      var H = m.top + m.bottom + bh + 20;
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Distribuzione dei visitatori dei musei della provincia di " + sel.prov + ": metà ha meno di " + f0(med) + " visitatori.");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + (m.top + bh / 2) + ")");
+      var ticks = [10, 100, 1000, 10000, 100000, 1000000];
+      g.append("g").selectAll("line").data(ticks).join("line").attr("class", "grid").attr("x1", function (d) { return x(d) + 0.5; }).attr("x2", function (d) { return x(d) + 0.5; })
+        .attr("y1", -bh / 2).attr("y2", bh / 2);
+      g.append("g").selectAll("text").data(ticks).join("text").attr("class", "tick-label").attr("y", -bh / 2 - 8)
+        .attr("text-anchor", function (d, i) { return i === 0 ? "start" : i === ticks.length - 1 ? "end" : "middle"; }).attr("x", function (d) { return x(d); })
+        .text(function (d) { return d >= 1e6 ? "1 mln" : d >= 1000 ? fmt(d / 1000, 0) + (narrow ? "k" : "mila") : f0(d); });
+      var an = g.append("g").attr("class", "anno");
+      an.append("line").attr("class", "dash").attr("x1", x(med)).attr("x2", x(med)).attr("y1", -bh / 2).attr("y2", bh / 2 + 4);
+      an.append("text").attr("x", x(med) + 4).attr("y", bh / 2 + 16).style("font-size", "12px").text("Metà sotto " + f0(med));
+      var dots = g.append("g").selectAll("circle").data(nodes.sort(function (a, b) { return (a.d.com === sel.com) - (b.d.com === sel.com); })).join("circle").attr("class", "strip-dot mark")
+        .attr("cx", function (n) { return n.x; }).attr("cy", function (n) { return n.y; }).attr("r", rad)
+        .style("fill", function (n) { return n.d.com === sel.com ? "var(--blue)" : "var(--grey-4)"; })
+        .style("stroke", "var(--bg)").style("stroke-width", 0.6);
+      dots.on("pointerenter pointerdown", function (ev, n) {
+        dots.classed("is-dimmed", function (q) { return q !== n; });
+        tip.show(R.tipHTML({ title: n.d.nome, value: f0(n.d.v), unit: "visitatori", rows: [["Comune", n.d.com], ["Ingresso", n.d.gratis === "sì" ? "gratuito" : "a pagamento"]],
+          note: n.d.cum ? "Probabile biglietto cumulativo con altre strutture del comune" : null }), n.x + m.left, n.y + m.top + bh / 2);
+      }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); dots.classed("is-dimmed", false); } })
+        .on("click", function (ev, n) {
+          if (n.d.com !== sel.com) { sel.com = n.d.com; sync(); }
+          hi = n.d; showAll = true; render();
+          var el = d3.selectAll(".r-card").filter(function (d) { return d === hi; }).node();
+          if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest" });
+        });
+    }
+  }).catch(function (e) { R.fail("#strip", e); });
+})();
+</script>
+</body>
+</html>
